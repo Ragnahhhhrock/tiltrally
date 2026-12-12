@@ -61,10 +61,23 @@ export function setEngine(name, rev = false) {
 }
 let blipT = 0;
 function revBlip() { if (ctx && on) blipT = 0.9; }
-export function unlock() { // must run from a tap
+// iOS mutes Web Audio when the ring/silent switch is on unless the page's audio session is "playback".
+// Safari 17+ lets us say so directly; older iOS needs a (silent) <audio> element playing to flip the session.
+let silentEl = null;
+function iosPlayback() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch {}
+  if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+  if (!silentEl) {
+    silentEl = document.createElement('audio'); silentEl.src = '/silence.wav'; silentEl.loop = true;
+    silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny'); silentEl.preload = 'auto';
+  }
+  if (on && silentEl.paused) silentEl.play().catch(() => {});
+}
+export function unlock() { // must run from a tap (touchend/click/keydown)
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.55 : 0;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = new AC(); }
+    master = ctx.createGain(); master.gain.value = on ? 0.55 : 0;
     const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination);
     noiseBuf = makeNoise();
     buildEngine();
@@ -74,11 +87,21 @@ export function unlock() { // must run from a tap
     const w = ctx.createOscillator(); w.type = 'sine'; const wg = ctx.createGain(); wg.gain.value = 0; w.connect(wg).connect(master); w.start();
     whistle = { o: w, g: wg }; // turbo spool whistle
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  iosPlayback();
+  if (ctx.state !== 'running') {
+    ctx.resume().catch(() => {});
+    // old WebKit only starts output once a buffer is played inside the gesture
+    const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0);
+  }
 }
+export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+export const audioRunning = () => !!ctx && ctx.state === 'running';
+// tab hidden / phone locked: suspend so iOS doesn't leave the context "interrupted"; the next tap resumes it
+export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); }
 export function setSound(v) {
   on = v; try { localStorage.setItem('tiltrace-sound', v ? 'on' : 'off'); } catch {}
   if (master) master.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.05);
+  if (silentEl) { if (v) silentEl.play().catch(() => {}); else silentEl.pause(); }
 }
 function burst(time, { freq = 900, q = 1.2, dur = 0.05, vol = 0.6, type = 'bandpass' } = {}) {
   const src = ctx.createBufferSource(); src.buffer = noiseBuf;
