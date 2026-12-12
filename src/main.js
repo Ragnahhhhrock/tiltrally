@@ -3,6 +3,9 @@ import { topScores, submitScore } from './scores.js';
 import { createHero } from './hero.js';
 import * as sfx from './audio.js';
 
+// ---------- analytics (GA4 via gtag in index.html; a no-op where gtag isn't loaded, e.g. the artifact) ----------
+function track(name, params = {}) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch {} }
+
 // ---------- constants ----------
 const SEG = 2;                 // world units between path points
 const CP_SPACING = 280;        // path points between checkpoints
@@ -724,7 +727,9 @@ function setPlayerCar(k) {
   const el = $('carName'); if (el) el.textContent = CARS[carChoice].name;
   if (hero) hero.setCar(CARS[carChoice], Math.sign(k - prevChoice) || 1);
   sfx.setEngine(CARS[carChoice].engine, state !== 'race'); // rev it in the picker so you hear the car
+  clearTimeout(carPickTimer); carPickTimer = setTimeout(() => track('car_select', { car: CARS[carChoice].name }), 1500);
 }
+let carPickTimer = 0;
 let hero = null, prevChoice = 0;
 player.car.add(headlight, headlight.target);
 const rivals = [1, 2, 3, 4, 5].map((k) => { const car = makeCar(CARS[(carChoice + k * 2) % CARS.length]); scene.add(car); return { car, t: 0, lane: 0, laneTarget: 0, s: 0, skill: 1, bump: 0, y: 0 }; });
@@ -758,6 +763,7 @@ function startRace() {
   $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200);
+  track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
 function endRace() {
   state = 'over'; for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
@@ -768,6 +774,7 @@ function endRace() {
   $('over').classList.remove('hidden');
   for (const id of ['left', 'right', 'tiltBtn', 'speed']) $(id).classList.add('hidden');
   lastRun = { score, cp: cpCount, dist, car: CARS[carChoice].name, saved: false };
+  track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', race_seconds: Math.round(elapsed) });
   $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save score'; $('saveMsg').textContent = '';
   $('entry').classList.toggle('hidden', score <= 0);
   try { $('driverName').value = localStorage.getItem('tiltrace-name') || ''; } catch {}
@@ -777,10 +784,12 @@ function endRace() {
 function pauseGame() {
   if (state !== 'race') return;
   state = 'paused'; input.left = input.right = false;
+  track('game_pause', { reason: document.hidden ? 'app_hidden' : 'button', checkpoints: cpCount });
   $('pause').classList.remove('hidden'); pauseSoundLabel();
 }
-function resumeGame() { if (state !== 'paused') return; state = 'race'; $('pause').classList.add('hidden'); last = performance.now(); }
+function resumeGame() { if (state !== 'paused') return; state = 'race'; track('game_resume', { checkpoints: cpCount }); $('pause').classList.add('hidden'); last = performance.now(); }
 function goHome() {
+  if (state === 'paused') track('game_quit', { checkpoints: cpCount, level: cpCount + LV0 + 1, car: CARS[carChoice].name });
   state = 'menu';
   for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
@@ -806,6 +815,7 @@ async function saveRun() {
   try { localStorage.setItem('tiltrace-name', name); } catch {}
   lastRun.saved = true; $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving…';
   const where = await submitScore({ ...lastRun, name });
+  track('post_score', { score: Math.round(lastRun.score), level: lastRun.cp + LV0 + 1, character: lastRun.car, saved_to: where });
   $('saveBtn').textContent = 'Saved'; $('saveMsg').textContent = where === 'online' ? 'Added to the high score table.' : 'Saved on this device (the online table could not be reached).';
   renderBoard($('board'), 10, { name: name.replace(/[^\p{L}\p{N} ._\-!']/gu, '').trim().slice(0, 14) || 'Driver', score: Math.round(lastRun.score) });
   renderBoard($('top3'), 3);
@@ -881,6 +891,8 @@ function updatePlayer(dt) {
     const bonus = Math.max(24 - cpCount * 1.2, 15);
     timeLeft += bonus;
     const b = biomeOf(cpCount + LV0);
+    track('checkpoint_reached', { checkpoint: cpCount, level: cpCount + LV0 + 1, stage: b.name, car: CARS[carChoice].name, time_left_s: Math.round(timeLeft) });
+    if (b.name !== biomeOf(cpCount + LV0 - 1).name) track('stage_reached', { stage: b.name, level: cpCount + LV0 + 1, checkpoint: cpCount });
     showBanner(`CHECKPOINT ${cpCount}`, `+${Math.round(bonus)}s · Level ${cpCount + LV0 + 1} · ${b.name}${b.mountain ? ' · hairpins ahead!' : ''}`, 2200);
   }
   kickUp(p.car, path[p.idx].surf, p.s * (1 + slip * 3), dt);
@@ -1132,18 +1144,19 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') input.left = input.right = false;
 });
 $('goBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
-$('againBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
+$('againBtn').addEventListener('click', () => { sfx.unlock(); track('play_again', { car: CARS[carChoice].name }); startRace(); });
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 sfx.setEngine(CARS[carChoice].engine);
 sfx.setPopListener((big) => { if (state === 'race') popFlame(player.car, big); });
 const soundLabel = () => { $('soundBtn').textContent = sfx.soundOn() ? '🔊 Sound on' : '🔇 Sound off'; };
-$('soundBtn').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); soundLabel(); }); soundLabel();
+$('soundBtn').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'home' }); }); soundLabel();
 $('tiltBtn').addEventListener('click', async () => {
   if (!input.tiltOn && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
     try { if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') return; } catch { return; }
   }
   input.tiltOn = !input.tiltOn;
   $('tiltBtn').textContent = `📱 Tilt: ${input.tiltOn ? 'on' : 'off'}`;
+  track('tilt_toggle', { tilt: input.tiltOn ? 'on' : 'off' });
 });
 let hasTilt = false; // only offer tilt steering where the device actually reports it
 window.addEventListener('deviceorientation', (e) => {
@@ -1230,7 +1243,7 @@ $('pauseBtn').addEventListener('click', pauseGame);
 $('pResume').addEventListener('click', resumeGame);
 $('pQuit').addEventListener('click', goHome);
 $('homeBtn').addEventListener('click', goHome);
-$('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); });
+$('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); }); // phone locked or app switched
 renderBoard($('top3'), 3);
 $('prevCar').addEventListener('click', () => setPlayerCar(carChoice - 1));
