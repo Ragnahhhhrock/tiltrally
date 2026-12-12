@@ -12,20 +12,21 @@ const MAX_DEV = 0.9;           // how far the road may wander from BASE_H
 const RIVALS = 5;
 const LV0 = Math.max(0, parseInt(new URLSearchParams(location.search).get('lv'), 10) || 0); // ?lv=N starts further into the rotation (testing)
 const BIOMES = [
-  { name: 'Meadow', surfaces: ['gravel'], ground: 0x8cc84b, verge: 0x6fae3a, props: ['tree', 'tree', 'bush', 'house', 'flower'] },
-  { name: 'Beach', surfaces: ['gravel'], ground: 0xf0dca0, verge: 0xe2c987, sea: true, props: ['palm', 'palm', 'umbrella', 'beachhut', 'bush'] },
-  { name: 'Town', ground: 0x9aa58f, verge: 0x8a8f86, dense: 0.75, near: 4, props: ['house', 'shop', 'lamp', 'tree', 'house', 'shop', 'tower'] },
-  { name: 'Mountain Pass', surfaces: ['gravel', 'ice'], ground: 0x6f8f52, verge: 0x9b8f7a, mountain: true, props: ['pine', 'pine', 'rock', 'peak', 'pine', 'cabin', 'rock'] },
-  { name: 'Autumn', surfaces: ['gravel'], ground: 0xc9a14a, verge: 0xa8823a, props: ['autumn', 'autumn', 'pine', 'house', 'rock'] },
-  { name: 'Desert', surfaces: ['gravel', 'gravel'], ground: 0xe8c27a, verge: 0xd2a660, props: ['cactus', 'rock', 'rock', 'cactus', 'mesa'] },
-  { name: 'City', ground: 0x6d7480, verge: 0x9aa0a8, dense: 0.9, near: 3, props: ['skyscraper', 'skyscraper', 'tower', 'shop', 'lamp', 'skyscraper', 'tower'] },
-  { name: 'Alpine', surfaces: ['ice', 'ice', 'gravel'], ground: 0xe9f0f4, verge: 0xc9d6de, props: ['snowpine', 'snowpine', 'rock', 'cabin', 'snowpine'] },
+  { name: 'Meadow', features: ['jump', 'bridge'], surfaces: ['gravel'], ground: 0x8cc84b, verge: 0x6fae3a, props: ['tree', 'tree', 'bush', 'house', 'flower'] },
+  { name: 'Beach', features: ['jump'], surfaces: ['gravel'], ground: 0xf0dca0, verge: 0xe2c987, sea: true, props: ['palm', 'palm', 'umbrella', 'beachhut', 'bush'] },
+  { name: 'Town', features: ['bridge'], ground: 0x9aa58f, verge: 0x8a8f86, dense: 0.75, near: 4, props: ['house', 'shop', 'lamp', 'tree', 'house', 'shop', 'tower'] },
+  { name: 'Mountain Pass', features: ['bridge', 'jump'], surfaces: ['gravel', 'ice'], ground: 0x6f8f52, verge: 0x9b8f7a, mountain: true, props: ['pine', 'pine', 'rock', 'peak', 'pine', 'cabin', 'rock'] },
+  { name: 'Autumn', features: ['jump', 'bridge'], surfaces: ['gravel'], ground: 0xc9a14a, verge: 0xa8823a, props: ['autumn', 'autumn', 'pine', 'house', 'rock'] },
+  { name: 'Desert', features: ['jump', 'jump', 'bridge'], surfaces: ['gravel', 'gravel'], ground: 0xe8c27a, verge: 0xd2a660, props: ['cactus', 'rock', 'rock', 'cactus', 'mesa'] },
+  { name: 'City', features: ['bridge'], ground: 0x6d7480, verge: 0x9aa0a8, dense: 0.9, near: 3, props: ['skyscraper', 'skyscraper', 'tower', 'shop', 'lamp', 'skyscraper', 'tower'] },
+  { name: 'Alpine', features: ['jump', 'bridge'], surfaces: ['ice', 'ice', 'gravel'], ground: 0xe9f0f4, verge: 0xc9d6de, props: ['snowpine', 'snowpine', 'rock', 'cabin', 'snowpine'] },
 ];
 // road surfaces: grip multiplies how quickly the car's motion follows where it points; low grip = slides
 const SURF = {
   tarmac: { grip: 1, top: 1, name: 'Tarmac' },
   gravel: { grip: 0.5, top: 0.92, name: 'Gravel', icon: '🪨', tip: 'slippery, brake early!' },
   ice: { grip: 0.26, top: 1, name: 'Ice', icon: '🧊', tip: 'very slippery, steer gently!' },
+  bridge: { grip: 0.9, top: 1, name: 'Bridge' },
 };
 const WEATHERS = ['clear', 'cloudy', 'rain', 'snow'];
 const WEATHER_ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️' };
@@ -108,6 +109,7 @@ const mats = {
   flowerA: M(0xff7aa8), flowerB: M(0xffe066), lampPole: M(0x3b3f47), lampHead: M(0xfff4c2, { emissive: 0x000000 }),
   sea: M(0x2fa8d8), foam: M(0xf4fbff), sand2: M(0xd9bd78), palm: M(0x3aa84a), towel1: M(0xff5a5a), towel2: M(0x4aa3ff), glass: M(0x7fb4d8), concrete: M(0xb8bcc4), dark: M(0x4a5260),
   rail: M(0xe8e8e2), railSide: M(0xdfe2e4, { side: THREE.DoubleSide }), cliff: M(0x8c8273), cliffGrass: M(0x5e7f45), chevR: M(0xe0463a), chevW: M(0xf7f7f2),
+  bridgeRail: M(0xd94a2c), bridgeBeam: M(0x7b8088), river: M(0x2f8fd0), ravine: M(0xb98d5a), stream: M(0x4fb3c8), jumpSign: M(0xffc72c),
   gate: M(0xffffff), gateTop: M(0xff8a5b, { emissive: 0x000000 }),
 };
 function surfTex(base, dots, streaks) {
@@ -117,7 +119,13 @@ function surfTex(base, dots, streaks) {
   if (streaks) { x.strokeStyle = streaks; x.lineWidth = 1.5; for (let k = 0; k < 18; k++) { const y = Math.random() * 128, X = Math.random() * 128; x.beginPath(); x.moveTo(X, y); x.lineTo(X + 10 + Math.random() * 30, y + (Math.random() - .5) * 8); x.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function plankTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  for (let k = 0; k < 8; k++) { x.fillStyle = ['#9b6b3f', '#a87645', '#8d5f37', '#b07d4b'][k % 4]; x.fillRect(0, k * 16, 128, 15); x.fillStyle = '#5c3d22'; x.fillRect(0, k * 16 + 15, 128, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 const surfMats = {
+  bridge: new THREE.MeshLambertMaterial({ map: plankTex() }),
   gravel: new THREE.MeshLambertMaterial({ map: surfTex('#b59a72', ['#8f7652', '#d4bf98', '#74624a', '#c9ad84']) }),
   ice: new THREE.MeshLambertMaterial({ map: surfTex('#cfe8f4', ['#e9f6fc', '#b5d6e8'], 'rgba(255,255,255,.9)'), emissive: 0x1a2a33 }),
 };
@@ -313,6 +321,7 @@ function makeCar(spec) {
   const f1 = new THREE.Mesh(flameGeo, flameMatO); f1.position.z = -.35; const f2 = new THREE.Mesh(flameGeo, flameMatY); f2.scale.setScalar(.55); f2.position.z = -.22;
   flame.add(f1, f2); g.add(flame);
   const tip = part(G.cyl, MC(0x9a9ea6), .09, .2, .09, W * .28, .42, -L / 2 - .02); tip.rotation.x = Math.PI / 2; g.add(tip); // exhaust tip
+  g.rotation.order = 'YXZ'; // yaw, then pitch over jumps, then roll
   g.userData = { head, tail, spec, fronts, flame, flameT: 0 };
   return g;
 }
@@ -404,7 +413,7 @@ const biomeOf = (lv) => BIOMES[lv % BIOMES.length];
 function resetTrack() {
   for (const c of chunks) scene.remove(c.group);
   path = []; chunks = []; builtUpTo = 0; seed = 12345 + Math.floor(Math.random() * 100000);
-  gen = { x: 0, z: 0, h: BASE_H, c: 0, target: 0, timer: 60, mt: null, surf: 'tarmac', surfLeft: 120 };
+  gen = { x: 0, z: 0, h: BASE_H, c: 0, target: 0, timer: 60, mt: null, surf: 'tarmac', surfLeft: 120, feat: null, featWait: 90 };
 }
 function difficulty(lv) {
   return {
@@ -426,7 +435,7 @@ function extendPath(n) {
       const dh = angDiff(BASE_H + m.side * LEG, gen.h);
       if (m.phase === 'leg') {
         gen.h += clamp(dh, -0.05, 0.05);
-        if (++m.n >= m.len && Math.abs(dh) < 0.02 && (i % CP_SPACING) < CP_SPACING - 30) { m.phase = 'pin'; m.side = -m.side; m.k = 0.03; }
+        if (++m.n >= m.len && !gen.feat && Math.abs(dh) < 0.02 && (i % CP_SPACING) < CP_SPACING - 30) { m.phase = 'pin'; m.side = -m.side; m.k = 0.03; }
       } else {
         m.k = Math.min(d.pinRate, m.k + 0.035);
         gen.h += clamp(dh, -m.k, m.k); pin = Math.sign(dh);
@@ -449,7 +458,22 @@ function extendPath(n) {
     gen.x += Math.sin(gen.h) * SEG; gen.z += Math.cos(gen.h) * SEG;
     // mountain stages climb over a pass and come back down to the valley for the next checkpoint
     const f = (i % CP_SPACING) / CP_SPACING;
-    const y = biome.mountain ? d.climb * Math.sin(Math.PI * f) ** 2 : 0;
+    let y = biome.mountain ? d.climb * Math.sin(Math.PI * f) ** 2 : 0;
+    // set pieces on straight bits: crest jumps and bridges over rivers / ravines
+    let feat = null, fk = 0;
+    if (gen.feat) { feat = gen.feat.type; fk = gen.feat.k++; if (gen.feat.k >= gen.feat.len) gen.feat = null; }
+    else if (--gen.featWait <= 0 && biome.features && lv > 0 && i > 80 && (i % CP_SPACING) > 20 && (i % CP_SPACING) < CP_SPACING - 30) {
+      const straight = biome.mountain ? gen.mt && gen.mt.phase === 'leg' && gen.mt.n >= 3 : Math.abs(gen.c) < 0.006 && gen.target === 0;
+      if (straight) {
+        const type = biome.features[Math.floor(rand() * biome.features.length)];
+        gen.feat = { type, k: 0, len: type === 'jump' ? 12 : 16 }; gen.featWait = 70 + Math.floor(rand() * 70);
+        if (gen.mt) gen.mt.len = Math.max(gen.mt.len, gen.mt.n + gen.feat.len + 4); // finish the set piece before the next hairpin
+      } else gen.featWait = 3;
+    }
+    if (gen.feat && !biome.mountain) { gen.target = 0; gen.c *= 0.7; } // keep it straight while it lasts
+    let lip = false;
+    if (feat === 'jump') { const H = 1.6 + Math.min(lv, 10) * 0.07; y += fk < 5 ? H * fk / 5 : H * Math.max(0, 1 - (fk - 5) / 6); lip = fk === 5; }
+    if (feat === 'bridge') y += 0.9 * Math.sin(Math.PI * fk / 15);
     // stretches of gravel and ice; more of them as the levels go up (never on level 1)
     if (--gen.surfLeft <= 0) {
       const opts = biome.surfaces;
@@ -458,7 +482,7 @@ function extendPath(n) {
     }
     if (!biome.surfaces && gen.surf !== 'tarmac') { gen.surf = 'tarmac'; gen.surfLeft = 30; }
     const prevW = i ? path[i - 1].w : wantW;
-    path.push({ x: gen.x, y, z: gen.z, h: gen.h, w: lerp(prevW, wantW, biome.mountain ? 0.2 : 0.05), lv, pin, surf: i < 60 ? 'tarmac' : gen.surf });
+    path.push({ x: gen.x, y, z: gen.z, h: gen.h, w: lerp(prevW, wantW, biome.mountain ? 0.2 : 0.05), lv, pin, surf: i < 60 ? 'tarmac' : feat === 'bridge' ? 'bridge' : gen.surf, feat, fk, lip });
   }
 }
 function slopeGeo(pos, idx) { const geo = flatGeo(pos, idx); geo.computeVertexNormals(); return geo; }
@@ -503,13 +527,16 @@ function buildChunk(start) {
     const road = new THREE.Mesh(rg, surfMats[sf] || mats.road); road.receiveShadow = true; group.add(road);
   }
   const vergeW = mtn ? 2 : biome.sea ? 12 : biome.dense ? 5 : 3.5;
-  const vergeMat = M(biome.verge); strip(0, vergeW, vergeMat, 0.0);
+  const runsWhere = (pred) => { // [a, b] point ranges whose segments match
+    const out = []; for (let i = start; i < end; i++) { if (!pred(path[i], i)) continue; const r = out[out.length - 1]; if (r && r[1] === i) r[1] = i + 1; else out.push([i, i + 1]); } return out;
+  };
+  const vergeMat = M(biome.verge);
+  for (const [a, b] of runsWhere((p, i) => p.feat !== 'bridge' || path[i + 1].feat !== 'bridge')) strip(0, vergeW, vergeMat, 0.0, [-1, 1], a, b); // open sides on bridges
   if (biome.sea) { strip(12, 220, mats.sea, 0.03, [1]); strip(10.5, 12.4, mats.foam, 0.05, [1]); }
   if (biome.dense) strip(0, 1.6, mats.curbW, 0.03);
-  for (const r of runs) if (r.sf !== 'gravel') strip(-0.7, -0.45, mats.line, 0.04, [-1, 1], r.a, r.b); // no paint on gravel
-  if (mtn) {
-    // the road is carved into the mountainside: rocky banks fall away from the shoulder to the valley floor,
-    // and a guard rail runs along both edges
+  for (const r of runs) if (r.sf !== 'gravel' && r.sf !== 'bridge') strip(-0.7, -0.45, mats.line, 0.04, [-1, 1], r.a, r.b); // no paint on gravel or planks
+  // banks: on the mountain the road is carved into the hillside (with a guard rail); a jump is an earth ramp
+  const bankRun = (start, end, mat, withRail) => {
     for (const s of [-1, 1]) {
       const pos = [], idx = [], rail = [], ridx = [];
       for (let i = start; i <= end; i++) {
@@ -522,11 +549,15 @@ function buildChunk(start) {
         for (const o of [0, 1]) { const a = i * 3 + o, b = a + 3; idx.push(a, b, a + 1, a + 1, b, b + 1); }
         const a = i * 2, b = a + 2; ridx.push(a, b, a + 1, a + 1, b, b + 1);
       }
-      const bank = new THREE.Mesh(slopeGeo(pos, idx), mats.cliff); bank.receiveShadow = true; group.add(bank);
+      const bank = new THREE.Mesh(slopeGeo(pos, idx), mat); bank.receiveShadow = true; group.add(bank);
+      if (!withRail) continue;
       const rg2 = new THREE.BufferGeometry(); rg2.setAttribute('position', new THREE.Float32BufferAttribute(rail, 3)); rg2.setIndex(ridx); rg2.computeVertexNormals();
       const rm = new THREE.Mesh(rg2, mats.railSide); rm.castShadow = true; group.add(rm);
     }
-  }
+  };
+  const notBridge = (p, i) => !(p.feat === 'bridge' && path[i + 1].feat === 'bridge' && p.fk > 0);
+  if (mtn) for (const [a, b] of runsWhere(notBridge)) bankRun(a, b, mats.cliff, true);
+  else for (const [a, b] of runsWhere((p, i) => p.feat === 'jump' || path[i + 1].feat === 'jump')) bankRun(a, b, vergeMat, false);
   // curbs on bends, centre dashes
   for (let i = start; i < end; i++) {
     const p = path[i]; const px = Math.cos(p.h), pz = -Math.sin(p.h);
@@ -538,7 +569,15 @@ function buildChunk(start) {
         c.castShadow = false; group.add(c);
       }
     }
-    if (mtn && i % 3 === 0) for (const s of [-1, 1]) { // rail posts
+    if (p.feat === 'bridge') buildBridgeBit(group, p, i, mtn, biome);
+    if (p.lip) { // a chequered lip on the crest and a yellow "jump" board beside it
+      for (let k = -3; k <= 3; k++) group.add(part(G.box, (k + 3) % 2 ? mats.curbW : mats.lampPole, p.w / 7, .06, .9, p.x + px * k * p.w / 7, p.y + .05, p.z + pz * k * p.w / 7, p.h));
+      const q = path[i - 9] || p; const sgn = new THREE.Group();
+      sgn.add(part(G.box, mats.lampPole, .15, 1.6, .15, 0, .8, 0), part(G.box, mats.jumpSign, 1.3, 1.3, .1, 0, 2, 0, 0));
+      sgn.children[1].rotation.z = Math.PI / 4; sgn.add(part(G.box, mats.lampPole, .5, .12, .12, 0, 2.05, .07), part(G.box, mats.lampPole, .12, .35, .12, 0, 1.95, .07));
+      sgn.position.set(q.x + Math.cos(q.h) * (q.w / 2 + 2.4), q.y, q.z - Math.sin(q.h) * (q.w / 2 + 2.4)); sgn.rotation.y = q.h; group.add(sgn);
+    }
+    if (mtn && p.feat !== 'bridge' && i % 3 === 0) for (const s of [-1, 1]) { // rail posts
       const r = p.w / 2 + 1.1; group.add(part(G.box, mats.lampPole, .14, .8, .14, p.x + px * s * r, p.y + .4, p.z + pz * s * r));
     }
     // hairpin warning chevrons on the outside of each hairpin
@@ -551,7 +590,7 @@ function buildChunk(start) {
       group.add(sign);
     }
     // scenery
-    if (i % (biome.dense ? 2 : 3) === 0) {
+    if (i % (biome.dense ? 2 : 3) === 0 && !nearBridge(i)) {
       for (const s of [-1, 1]) {
         if (rand() < (biome.dense ? 1 - biome.dense : 0.55)) continue;
         let off = p.w / 2 + (biome.near || 5) + rand() * (biome.dense ? 16 : 30);
@@ -568,8 +607,8 @@ function buildChunk(start) {
       }
     }
     // crowds of fans: more of them on hairpins and around checkpoints
-    const hot = p.pin || Math.abs((i % CP_SPACING) - CP_SPACING / 2) > CP_SPACING / 2 - 12;
-    if (i % 7 === 0 && i > 30 && rand() < (hot ? 0.9 : 0.45)) {
+    const hot = p.pin || nearJump(i) || Math.abs((i % CP_SPACING) - CP_SPACING / 2) > CP_SPACING / 2 - 12;
+    if (p.lip || (i % 7 === 0 && i > 30 && !nearBridge(i) && rand() < (hot || nearJump(i) ? 0.9 : 0.45))) {
       const s = biome.sea ? -1 : rand() < .5 ? -1 : 1;
       const n = 3 + Math.floor(rand() * (hot ? 5 : 3));
       const fwx = Math.sin(p.h), fwz = Math.cos(p.h);
@@ -591,6 +630,26 @@ function buildChunk(start) {
   scene.add(group);
   chunks.push({ start, group, fans });
   builtUpTo = end;
+}
+const nearBridge = (i) => { for (let k = -10; k <= 10; k += 2) { const q = path[i + k]; if (q && q.feat === 'bridge') return true; } return false; };
+const nearJump = (i) => { for (let k = -3; k <= 8; k++) { const q = path[i + k]; if (q && q.lip) return true; } return false; };
+// one slice of a bridge: plank deck is drawn by the road; here the railings, the pillars and (at the middle) the river or ravine
+function buildBridgeBit(group, p, i, mtn, biome) {
+  const px = Math.cos(p.h), pz = -Math.sin(p.h), hw = p.w / 2 + .4;
+  for (const s of [-1, 1]) {
+    group.add(part(G.box, mats.bridgeRail, .18, .18, SEG * 1.05, p.x + px * s * hw, p.y + .95, p.z + pz * s * hw, p.h));
+    if (i % 2 === 0) group.add(part(G.box, mats.bridgeRail, .16, .95, .16, p.x + px * s * hw, p.y + .48, p.z + pz * s * hw));
+    if (p.fk === 4 || p.fk === 11) group.add(part(G.cyl, mats.concrete, .55, p.y + 3, .55, p.x + px * s * (hw - .6), (p.y - 3) / 2, p.z + pz * s * (hw - .6)));
+  }
+  // deck edge beams so the bridge reads as a slab, not a stripe
+  for (const s of [-1, 1]) group.add(part(G.box, mats.bridgeBeam, .5, .6, SEG * 1.05, p.x + px * s * (p.w / 2 + .1), p.y - .3, p.z + pz * s * (p.w / 2 + .1), p.h));
+  if (p.fk === 8) {
+    // mountains: a short alpine stream in a rocky gully; desert: a dry wash; elsewhere a river
+    const water = mtn ? mats.stream : biome.name === 'Desert' ? mats.ravine : mats.river;
+    const len = mtn ? 34 : 160, wid = mtn ? 7 : 11;
+    const r = part(G.box, water, len, .04, wid, p.x, 0.01, p.z, p.h); r.receiveShadow = true; r.castShadow = false; group.add(r);
+    for (const s of [-1, 1]) { const b = part(G.box, mtn ? mats.concrete : mats.sand2, len, mtn ? .25 : .03, 1.4, p.x + Math.sin(p.h) * s * (wid / 2 + .5), 0.01, p.z + Math.cos(p.h) * s * (wid / 2 + .5), p.h); b.castShadow = false; group.add(b); }
+  }
 }
 function tooCloseToRoad(x, z, i, margin) {
   for (let j = Math.max(0, i - 90); j < Math.min(path.length, i + 90); j += 2) {
@@ -614,6 +673,12 @@ function updateTrack(idx) {
     const c = chunks.shift(); scene.remove(c.group);
     c.group.traverse((o) => { if (o.isMesh && o.geometry !== G.box && o.geometry !== G.cone && o.geometry !== G.cyl && o.geometry !== G.ico && o.geometry !== G.sph) o.geometry.dispose(); });
   }
+}
+function groundY(x, z, i) { // road height under a point, blended between the two nearest path points
+  const a = path[i], b = path[Math.min(i + 1, path.length - 1)];
+  const dx = b.x - a.x, dz = b.z - a.z; const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  if (t <= 0 && i > 0) { const c = path[i - 1]; const ex = a.x - c.x, ez = a.z - c.z; const u = clamp(((x - c.x) * ex + (z - c.z) * ez) / (ex * ex + ez * ez || 1), 0, 1); return lerp(c.y, a.y, u); }
+  return lerp(a.y, b.y, t);
 }
 function nearestIndex(x, z, hint) {
   // only look a short way back/ahead so a switchback leg running alongside can't be mistaken for this one
@@ -675,7 +740,8 @@ const weather = { i: 0, t: 0, cloud: 0, rain: 0, snow: 0, wet: 0, snowCover: 0 }
 
 function startRace() {
   resetTrack(); extendPath(500);
-  player.x = path[20].x; player.z = path[20].z; player.y = path[20].y; player.h = player.va = path[20].h; player.s = 0; player.idx = 20;
+  player.x = path[20].x; player.z = path[20].z; player.y = path[20].y; player.h = player.va = path[20].h; player.s = 0; player.idx = 20; player.air = false; player.vy = 0;
+  rivals.forEach((r) => { r.air = false; r.vy = 0; r.y = 0; });
   shuffleRivals();
   rivals.forEach((r, k) => {
     r.t = 20 + FILE_GAP * (k + 1); r.lane = r.laneTarget = 0; r.s = 0; r.bump = 0;
@@ -687,13 +753,13 @@ function startRace() {
   updateTrack(20);
   state = 'race';
   $('start').classList.add('hidden'); $('over').classList.add('hidden');
-  for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn', 'hbBtn']) $(id).classList.remove('hidden');
+  for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn']) $(id).classList.remove('hidden');
   $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200);
 }
 function endRace() {
-  state = 'over'; for (const id of ['pauseBtn', 'hbBtn', 'pace']) $(id).classList.add('hidden');
+  state = 'over'; for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
@@ -709,13 +775,13 @@ function endRace() {
 // ---------- pause / quit ----------
 function pauseGame() {
   if (state !== 'race') return;
-  state = 'paused'; input.left = input.right = input.hb = false;
+  state = 'paused'; input.left = input.right = false;
   $('pause').classList.remove('hidden'); pauseSoundLabel();
 }
 function resumeGame() { if (state !== 'paused') return; state = 'race'; $('pause').classList.add('hidden'); last = performance.now(); }
 function goHome() {
   state = 'menu';
-  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'hbBtn', 'pace']) $(id).classList.add('hidden');
+  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
   resetTrack(); extendPath(500); updateTrack(20);
   player.s = 0; player.idx = 20; player.x = path[20].x; player.z = path[20].z; player.y = 0;
@@ -789,26 +855,25 @@ function updatePlayer(dt) {
   const surf = SURF[path[p.idx].surf] || SURF.tarmac;
   let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top);
   if (mtn) top = Math.min(top, 35); // the pass is about braking and turning in, not flat-out speed
-  const hb = input.hb && p.s > 4; // handbrake: rear wheels lock, the tail swings round
   if (both) p.s = Math.max(0, p.s - 45 * dt);
-  else if (hb) p.s = Math.max(0, p.s - 16 * dt);
   else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 : 11) * dt);
   else p.s = Math.max(top, p.s - 30 * dt);
   // steering: right input turns clockwise as seen from above (negative yaw)
-  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1) * (hb ? 2 : 1); // more lock for hairpins; the handbrake pivots the car
+  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1); // a touch more lock for the hairpins
   p.h -= p.steer * rate * dt;
-  const grip = Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip));
+  const grip = p.air ? 0.02 : Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip));
   if (path[p.idx].surf !== p.surfName) { // announce a change of surface
     if (state === 'race' && surf.icon) showBanner(`${surf.icon} ${surf.name.toUpperCase()}`, surf.tip, 1500);
     p.surfName = path[p.idx].surf;
   }
-  p.va += angDiff(p.h, p.va) * Math.min(1, 7 * grip * (hb ? 0.12 : 1) * dt); // locked rears barely pull the car round: it slides on, then bites when you let go
+  p.va += angDiff(p.h, p.va) * Math.min(1, 7 * grip * dt);
   const slip = Math.abs(angDiff(p.h, p.va)); p.s -= slip * p.s * 0.6 * dt; p.slip = slip; p.top = top;
   p.x += Math.sin(p.va) * p.s * dt; p.z += Math.cos(p.va) * p.s * dt;
   // soft wall far from the road so nobody gets lost
   const lat2 = lateral(p.x, p.z, p.idx); const lim = hw + (mtn ? 1.6 : 12); // mountain roads have guard rails
   if (Math.abs(lat2) > lim) { const q = path[p.idx]; const push = (Math.abs(lat2) - lim) * Math.sign(lat2); p.x -= Math.cos(q.h) * push; p.z += Math.sin(q.h) * push; p.s *= 0.97; }
-  p.idx = nearestIndex(p.x, p.z, p.idx);
+  const prevIdx = p.idx; p.idx = nearestIndex(p.x, p.z, p.idx);
+  let hitLip = false; for (let k = Math.max(prevIdx, p.idx - 3); k <= p.idx; k++) if (path[k].lip) hitLip = true;
   // checkpoint
   if (p.idx >= nextCp) {
     cpCount++; nextCp += CP_SPACING;
@@ -818,8 +883,18 @@ function updatePlayer(dt) {
     showBanner(`CHECKPOINT ${cpCount}`, `+${Math.round(bonus)}s · Level ${cpCount + LV0 + 1} · ${b.name}${b.mountain ? ' · hairpins ahead!' : ''}`, 2200);
   }
   kickUp(p.car, path[p.idx].surf, p.s * (1 + slip * 3), dt);
-  p.y = lerp(p.y, path[p.idx].y, 1 - Math.exp(-dt * 12));
+  // vertical: follow the road, or fly off a crest and land again
+  const gy = groundY(p.x, p.z, p.idx);
+  if (p.air) {
+    p.vy -= 26 * dt; p.y += p.vy * dt;
+    if (p.y <= gy) { p.air = false; p.y = gy; p.s *= 0.94; sfx.thump(Math.min(1, -p.vy / 10)); for (let k = 0; k < 6; k++) kickUp(p.car, 'gravel', 40, 1); }
+  } else {
+    const climb = (gy - p.y) / Math.max(dt, 1e-3);
+    if (hitLip && p.s > 12) { p.air = true; p.vy = Math.max(climb, p.s * 0.2); p.y = gy; }
+    else p.y = gy;
+  }
   p.car.position.set(p.x, p.y, p.z); p.car.rotation.y = p.h;
+  p.car.rotation.x = p.air ? clamp(-p.vy * 0.025, -0.25, 0.25) : lerp(p.car.rotation.x, -Math.atan2(path[Math.min(p.idx + 1, path.length - 1)].y - path[p.idx].y, SEG), 0.3);
   p.car.rotation.z = p.steer * 0.06 * Math.min(1, p.s / 20); // body roll
 }
 const FILE_GAP = 18; // path points (36 m) kept between rivals: a spread-out single-file procession
@@ -847,7 +922,10 @@ function updateRivals(dt) {
     r.lane += (r.laneTarget - r.lane) * Math.min(1, dt * 1.5);
     r.bump *= Math.exp(-dt * 3);
     const q = pointAt(r.t); const off = r.lane * q.w + r.bump;
-    r.car.position.set(q.x + Math.cos(q.h) * off, q.y, q.z - Math.sin(q.h) * off);
+    if (r.air) { r.vy -= 26 * dt; r.y += r.vy * dt; if (r.y <= q.y) { r.air = false; r.y = q.y; } }
+    else { const li = [i, i - 1, i - 2].find((k) => path[k] && path[k].lip); if (li !== undefined && r.s > 12 && r.lastLip !== li) { r.air = true; r.lastLip = li; r.vy = r.s * 0.2; } r.y = q.y; }
+    r.car.position.set(q.x + Math.cos(q.h) * off, r.y, q.z - Math.sin(q.h) * off);
+    r.car.rotation.x = r.air ? clamp(-r.vy * 0.025, -0.25, 0.25) : 0;
     const slide = rs === 'ice' ? 0.3 : rs === 'gravel' ? 0.2 : 0; // rivals hang the tail out on loose surfaces
     r.slide = lerp(r.slide || 0, slide * Math.sin(elapsed * 2.3 + r.skill * 40) * Math.min(1, r.s / 20), 1 - Math.exp(-dt * 3));
     r.car.rotation.y = q.h + (r.laneTarget - r.lane) * -0.5 + r.slide;
@@ -996,6 +1074,10 @@ function paceArrow(angle, dir) { // SVG arrow: a straight stem that bends throug
 function updatePace(dt) {
   paceT -= dt; if (paceT > 0) return; paceT = 0.15;
   const i0 = player.idx; let note = null;
+  for (let k = 3; k < 40; k++) { const q = path[i0 + k]; if (!q) break; // set pieces get called first
+    if (q.lip) { note = { kind: 'jump', dist: k * SEG }; break; }
+    if (q.feat === 'bridge' && q.fk === 0) { note = { kind: 'bridge', dist: k * SEG }; break; } }
+  if (note) return showPace(note, note.kind === 'jump' ? 'JUMP!' : 'BRIDGE', note.kind === 'jump' ? jumpIcon : bridgeIcon, note.kind === 'jump');
   // scan ahead for the first proper bend within ~110 m and measure how much it turns
   for (let k = 4; k < 55 && !note; k++) {
     const i = i0 + k; if (i + 30 >= path.length) break;
@@ -1006,14 +1088,17 @@ function updatePace(dt) {
     if (Math.abs(total) > 0.45) note = { angle: Math.abs(total), dir: total > 0 ? 1 : -1, dist: k * SEG };
     else k = j - i0; // a kink, look past it
   }
-  const el = $('pace');
-  if (!note || state !== 'race') { el.classList.add('hidden'); paceKey = ''; return; }
+  if (!note || state !== 'race') { $('pace').classList.add('hidden'); paceKey = ''; return; }
   const a = note.angle, grade = a > 2.2 ? 'HAIRPIN' : a > 1.5 ? '2' : a > 1.0 ? '3' : a > 0.7 ? '4' : '5';
-  const words = `${grade === 'HAIRPIN' ? 'HAIRPIN' : grade} ${note.dir > 0 ? 'LEFT' : 'RIGHT'}`;
-  const key = words;
-  if (key !== paceKey) { paceKey = key; el.innerHTML = paceArrow(a, note.dir) + `<b>${words}</b><small></small>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  showPace(note, `${grade} ${note.dir > 0 ? 'LEFT' : 'RIGHT'}`, paceArrow(a, note.dir), grade === 'HAIRPIN' || grade === '2');
+}
+const jumpIcon = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M14 96 L60 50 L106 96" class="o"/><path d="M60 78 L60 14 M38 36 L60 14 L82 36" class="o"/><path d="M14 96 L60 50 L106 96" class="i"/><path d="M60 78 L60 14 M38 36 L60 14 L82 36" class="i"/></svg>';
+const bridgeIcon = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M10 70 Q60 40 110 70 M10 70 L110 70 M30 62 L30 96 M90 62 L90 96" class="o"/><path d="M10 70 Q60 40 110 70 M10 70 L110 70 M30 62 L30 96 M90 62 L90 96" class="i"/></svg>';
+function showPace(note, words, icon, urgent) {
+  const el = $('pace');
+  if (words !== paceKey) { paceKey = words; el.innerHTML = icon + `<b>${words}</b><small></small>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   el.querySelector('small').textContent = `${Math.max(10, Math.round(note.dist / 10) * 10)} m`;
-  el.classList.toggle('urgent', grade === 'HAIRPIN' || grade === '2');
+  el.classList.toggle('urgent', urgent);
   el.classList.remove('hidden');
 }
 function updateHud() {
@@ -1031,8 +1116,8 @@ function bindBtn(el, key) {
   const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
 }
-bindBtn($('left'), 'left'); bindBtn($('right'), 'right'); bindBtn($('hbBtn'), 'hb');
-const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'hb', KeyS: 'hb', ShiftLeft: 'hb', ShiftRight: 'hb' };
+bindBtn($('left'), 'left'); bindBtn($('right'), 'right');
+const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') saveRun(); return; } // typing a name
   if (keyMap[e.code]) input[keyMap[e.code]] = true;
@@ -1129,7 +1214,7 @@ function frame(now) {
   updateEnvironment(state === 'menu' ? dt * 4 : dt);
   animateSpectators(now / 1000); updatePuffs(dt);
   updateFlames(dt, [player.car, ...rivals.map((r) => r.car)]);
-  const p = player, braking = (input.left && input.right) || (input.hb && p.s > 4);
+  const p = player, braking = input.left && input.right;
   sfx.update(dt, { s: p.s, throttle: braking ? 0 : p.s < (p.top || 40) - 0.5 ? 1 : 0.45, braking, slip: p.slip || 0, surface: path[p.idx].surf, active: state === 'race' });
   // the home screen hides the track, so draw the hero there instead of the whole world
   const onHome = !$('start').classList.contains('hidden') && !showroom;

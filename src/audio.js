@@ -92,3 +92,9 @@ export function update(dt, { s, throttle, braking, slip, surface, active }) {
   rumble.g.gain.setTargetAtTime(loose * clamp01(s / 30) * (1 + slip * 2), t, 0.1);
 }
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+export function thump(v = 1) { // landing after a jump
+  if (!ctx) return; const t = ctx.currentTime;
+  burst(t, { freq: 140, q: 0.7, dur: 0.18, vol: 0.9 * v + 0.3, type: 'lowpass' });
+  burst(t + 0.02, { freq: 2400, q: 1.5, dur: 0.06, vol: 0.25 * v });
+}
