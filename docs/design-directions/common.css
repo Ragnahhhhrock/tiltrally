@@ -1,0 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--night:#101a2c;--night2:#1b2a44;--chalk:#f7f3e8;--signal:#ff5a1f;--deep:#b93a0a;--gold:#ffc72c;--kerb:#e0463a;--sky:#9fd6f2}
+body{font-family:'Barlow Condensed',sans-serif}
+.og{width:1200px;height:630px;position:relative;overflow:hidden}
+.d{font-family:Bungee,sans-serif}
