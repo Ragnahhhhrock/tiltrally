@@ -112,6 +112,12 @@
   #carPick small { display: block; font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 800; }
   #carName { display: block; font-family: var(--display); font-size: 19px; }
   #carPick button { width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--chalk); color: var(--night); font-size: 18px; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  #carStats { width: min(300px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-top: -2px; }
+  #carStats .stat { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  #carStats .stat span { width: 44px; text-align: left; opacity: .8; }
+  #carStats i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #carStats b { display: block; height: 100%; border-radius: 3px; background: var(--gold); transition: width .25s; }
+  #carStats .tag { grid-column: 1 / -1; font-size: 13px; opacity: .85; margin: 2px 0 0; text-align: center; }
   #carPick button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
   .boardWrap { width: min(340px, 100%); margin-top: 6px; }
   .screen .sub { font-family: var(--display); color: var(--gold); font-size: 16px; margin-top: -4px; }
@@ -169,6 +175,7 @@
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-8 32 32)"><rect x="4" y="4" width="56" height="56" rx="14" fill="#ffc72c"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#101a2c" stroke-width="10" stroke-linecap="round"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#f7f3e8" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/><rect x="33" y="10" width="10" height="6" rx="1.5" fill="#ff5a1f" transform="rotate(-12 38 13)"/></g></svg><div class="word">TILT RALLY<small>TOY RALLY CHAMPIONSHIP</small></div></div>
   <div id="heroWrap"><canvas id="hero" aria-label="Your rally car sliding through a gravel hairpin"></canvas></div>
   <div id="carPick"><button id="prevCar" aria-label="Previous car">◀</button><div><small>YOUR RALLY CAR</small><span id="carName"></span></div><button id="nextCar" aria-label="Next car">▶</button></div>
+  <div id="carStats" aria-label="Car handling"></div>
   <button class="go" id="goBtn">RACE!</button>
   <div class="boardWrap"><h2>Top drivers</h2><ol id="top3" class="board"></ol></div>
   <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>

@@ -217,6 +217,24 @@ const CARS = [
   { name: 'Wedge · 1976', engine: 'v6', shape: 'wedge', base: WHITE, rim: GOLD, wing: 'wedge', pods: 1, liv: [['side', GREEN, .5, .12], ['side', RED, .64, .06], ['top', GREEN, .3, .25], ['top', RED, -.05, .12]] },
   { name: 'Integrale · 1992', engine: 'delta', shape: 'box', base: WHITE, rim: WHITE, wing: 'roof', flares: 1, scoop: 1, flap: 0x0f2a6b, liv: [['side', 0x0f2a6b, .55, .08], ['side', 0x6fb4e8, .65, .06], ['side', RED, .73, .05], ['top', 0x0f2a6b, .36, .12], ['top', 0x6fb4e8, .22, .1], ['top', RED, .1, .08]] },
 ];
+// handling per car family, all within about ±10% so any car can win. Multipliers on the base physics:
+// top = top speed, acc = acceleration, low = extra pull below 15 m/s, turn = steering rate,
+// grip = tarmac grip, gravel / ice = grip on loose surfaces (ice also covers snow)
+const HANDLING = {
+  boxer:    { tag: 'All-rounder · best on gravel and snow', top: 1.00, acc: 1.00, low: 1.00, turn: 1.00, grip: 1.00, gravel: 1.10, ice: 1.10 },
+  evo:      { tag: 'Sharp turn-in, quick off the line · twitchy on ice', top: 1.00, acc: 1.07, low: 1.00, turn: 1.08, grip: 1.03, gravel: 1.03, ice: 0.90 },
+  celica:   { tag: 'Stable and forgiving · a little slow to turn', top: 0.98, acc: 0.98, low: 1.00, turn: 0.92, grip: 1.08, gravel: 1.05, ice: 1.05 },
+  cosworth: { tag: 'Highest top speed · heavy in hairpins', top: 1.08, acc: 0.97, low: 0.97, turn: 0.91, grip: 0.98, gravel: 1.00, ice: 0.98 },
+  delta:    { tag: 'Huge traction from low speed · lower top speed', top: 0.94, acc: 1.02, low: 1.12, turn: 1.00, grip: 1.04, gravel: 1.07, ice: 1.06 },
+  maxi:     { tag: 'Light and nimble on tarmac · weak on gravel and ice', top: 0.97, acc: 1.04, low: 1.00, turn: 1.10, grip: 1.09, gravel: 0.90, ice: 0.88 },
+  v6:       { tag: 'Fastest acceleration, very agile · loose rear, for experts', top: 1.02, acc: 1.10, low: 1.05, turn: 1.10, grip: 0.92, gravel: 0.94, ice: 0.90 },
+};
+const handlingOf = (spec) => HANDLING[spec.engine] || HANDLING.boxer;
+// 0..1 ratings for the picker bars (multiplier 0.85 -> 0, 1.15 -> 1)
+function carRatings(spec) {
+  const h = handlingOf(spec), r = (v) => clamp((v - 0.85) / 0.3, 0.08, 1);
+  return [['Speed', r(h.top)], ['Accel', r((h.acc + h.low) / 2)], ['Grip', r((h.grip + h.turn) / 2)], ['Loose', r((h.gravel + h.ice) / 2)]];
+}
 const flameGeo = new THREE.ConeGeometry(.2, .75, 8).rotateX(-Math.PI / 2);
 const flameMatO = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const flameMatY = new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -722,10 +740,15 @@ function setPlayerCar(k) {
   car.position.copy(old.position); car.rotation.copy(old.rotation); car.visible = old.visible;
   scene.remove(old); scene.add(car); player.car = car; car.add(headlight, headlight.target);
   const el = $('carName'); if (el) el.textContent = CARS[carChoice].name;
+  showCarStats();
   if (hero) hero.setCar(CARS[carChoice], Math.sign(k - prevChoice) || 1);
   sfx.setEngine(CARS[carChoice].engine, state !== 'race'); // rev it in the picker so you hear the car
 }
 let hero = null, prevChoice = 0;
+function showCarStats() {
+  const spec = CARS[carChoice]; const box = $('carStats'); if (!box) return;
+  box.innerHTML = carRatings(spec).map(([n, v]) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('') + `<p class="tag">${handlingOf(spec).tag}</p>`;
+}
 player.car.add(headlight, headlight.target);
 const rivals = [1, 2, 3, 4, 5].map((k) => { const car = makeCar(CARS[(carChoice + k * 2) % CARS.length]); scene.add(car); return { car, t: 0, lane: 0, laneTarget: 0, s: 0, skill: 1, bump: 0, y: 0 }; });
 function shuffleRivals() { // a fresh mix of rally cars for every race, never the same as yours
@@ -853,16 +876,20 @@ function updatePlayer(dt) {
   const offroad = Math.abs(lat) > hw + 0.5;
   const lv = path[p.idx].lv;
   const mtn = biomeOf(lv).mountain;
-  const surf = SURF[path[p.idx].surf] || SURF.tarmac;
-  let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top);
-  if (mtn) top = Math.min(top, 35); // the pass is about braking and turning in, not flat-out speed
+  const sName = path[p.idx].surf;
+  const surf = SURF[sName] || SURF.tarmac;
+  const hd = handlingOf(CARS[carChoice]);
+  let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top) * hd.top;
+  if (mtn) top = Math.min(top, 35 * hd.top); // the pass is about braking and turning in, not flat-out speed
   if (both) p.s = Math.max(0, p.s - 45 * dt);
-  else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 : 11) * dt);
+  else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 * hd.low : 11) * hd.acc * dt);
   else p.s = Math.max(top, p.s - 30 * dt);
   // steering: right input turns clockwise as seen from above (negative yaw)
-  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1); // a touch more lock for the hairpins
+  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1) * hd.turn; // a touch more lock for the hairpins
   p.h -= p.steer * rate * dt;
-  const grip = p.air ? 0.02 : Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip));
+  // the car's own grip: its loose-surface traction on gravel and ice, and in snow its ice traction takes over from tarmac grip
+  const carGrip = offroad ? hd.gravel : sName === 'gravel' ? hd.gravel : sName === 'ice' ? hd.ice : lerp(hd.grip, hd.ice, weather.snowCover);
+  const grip = p.air ? 0.02 : Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip) * carGrip);
   if (path[p.idx].surf !== p.surfName) { // announce a change of surface
     if (state === 'race' && surf.icon) showBanner(`${surf.icon} ${surf.name.toUpperCase()}`, surf.tip, 1500);
     p.surfName = path[p.idx].surf;
@@ -1236,6 +1263,7 @@ renderBoard($('top3'), 3);
 $('prevCar').addEventListener('click', () => setPlayerCar(carChoice - 1));
 $('nextCar').addEventListener('click', () => setPlayerCar(carChoice + 1));
 $('carName').textContent = CARS[carChoice].name;
+showCarStats();
 try {
   hero = createHero($('hero'), { makeCar, CARS, makeSpectator, gravelTex: surfMats.gravel.map, CHEERS });
   hero.setCar(CARS[carChoice]);
