@@ -377,6 +377,7 @@ const SHIRTS = [0xe0463a, 0x3a8fe0, 0xffd23a, 0x5bc46a, 0xff8ad0, 0xf4f4f0, 0xff
 const SKINS = [0xf1c9a5, 0xe0ac7e, 0xc68c5a, 0x8d5a3b, 0x5c3a24].map((c) => M(c));
 const PANTS = [0x2b3646, 0x4a5260, 0x3a5a8a, 0x6b4f3a].map((c) => M(c));
 const HATS = [0xd8202a, 0x1d3fa0, 0xffd23a, 0xf4f4f0].map((c) => M(c));
+const camMats = { body: M(0x1d2129), lens: M(0x5a6372) };
 function makeSpectator(kind, text, cold) {
   const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
   const pick = (a) => a[Math.floor(rand() * a.length)];
@@ -399,12 +400,82 @@ function makeSpectator(kind, text, cold) {
     const card = new THREE.Mesh(placardGeo, placardMat(text)); card.castShadow = true; board.add(card);
     const back = new THREE.Mesh(placardGeo, mats.wall); back.rotation.y = Math.PI; back.position.z = -.01; board.add(back);
     body.add(board); g.userData.board = board;
+  } else if (kind === 'camera') {
+    // both hands up holding a little camera in front of the face
+    arms[0].rotation.set(-1.9, 0, .35); arms[1].rotation.set(-1.9, 0, -.35);
+    const cam = part(G.box, camMats.body, .36, .24, .16, 0, 1.68, .56); cam.castShadow = false; body.add(cam);
+    const lens = part(G.cyl, camMats.lens, .08, .08, .08, -.05, 1.67, .66); lens.rotation.x = Math.PI / 2; lens.castShadow = false; body.add(lens);
+    const bulb = new THREE.Object3D(); bulb.position.set(.11, 1.76, .66); body.add(bulb); g.userData.bulb = bulb;
+    g.userData.cool = 0;
   } else if (kind === 'still') { arms[0].rotation.z = -.15; arms[1].rotation.z = .15; }
   Object.assign(g.userData, { kind, arms, body, phase: rand() * 6.28, speed: 7 + rand() * 4 });
   return g;
 }
+
+// ---------- camera flashes ----------
+// a small pool of glow sprites and two point lights, reused for every flash so nothing is created
+// while racing and the light count never changes (no shader recompiles on iPhone)
+function flashTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.95)'); gr.addColorStop(.45, 'rgba(220,235,255,.35)'); gr.addColorStop(1, 'rgba(200,220,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const FLASH_TIME = 0.14;
+const flashSprites = [], flashLights = [];
+{
+  const tex = flashTex();
+  for (let k = 0; k < 8; k++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    sp.visible = false; sp.renderOrder = 5; sp.userData.t = 0; flashSprites.push(sp);
+  }
+  for (let k = 0; k < 2; k++) { const l = new THREE.PointLight(0xe8f0ff, 0, 14, 2); l.userData.t = 0; flashLights.push(l); }
+  scene.add(...flashSprites, ...flashLights);
+}
+let nightGlow = 0;  // 0 by day, 1 at full night (set by updateEnvironment)
+const _fp = new THREE.Vector3();
+function fireFlash(fan) {
+  fan.userData.bulb.getWorldPosition(_fp);
+  const sp = flashSprites.find((s) => !s.visible) || flashSprites.reduce((a, b) => (a.userData.t < b.userData.t ? a : b));
+  sp.position.copy(_fp); sp.userData.t = FLASH_TIME; sp.visible = true;
+  if (nightGlow > 0.05) { // only worth lighting up the surroundings once it's dark
+    const l = flashLights.reduce((a, b) => (a.userData.t < b.userData.t ? a : b));
+    l.position.copy(_fp); l.position.y += .4; l.userData.t = FLASH_TIME;
+  }
+}
+function updateFlashes(dt) {
+  const n = nightGlow;
+  for (const sp of flashSprites) {
+    if (!sp.visible) continue;
+    sp.userData.t -= dt; if (sp.userData.t <= 0) { sp.visible = false; continue; }
+    const k = sp.userData.t / FLASH_TIME; // 1 -> 0, sharp pop then quick fade
+    sp.material.opacity = lerp(.9, 1, n) * k * k;
+    sp.scale.setScalar(lerp(1.7, 4.2, n) * (.7 + .3 * k));
+  }
+  for (const l of flashLights) {
+    l.userData.t = Math.max(0, l.userData.t - dt);
+    const k = l.userData.t / FLASH_TIME;
+    l.intensity = k * k * n * 160;
+  }
+}
+// called per fan near the player: snap a photo or two as a car goes by
+function maybeFlash(fan, t, cars) {
+  const u = fan.userData; if (t < u.cool) return;
+  const px = fan.position.x, pz = fan.position.z;
+  for (const c of cars) {
+    if (!c.visible) continue;
+    const dx = c.position.x - px, dz = c.position.z - pz;
+    if (dx * dx + dz * dz < 13 * 13) {
+      if (Math.random() < .5) fireFlash(fan);
+      u.cool = t + .35 + Math.random() * .9; // the next shot (if the car is still close)
+      return;
+    }
+  }
+}
 function animateSpectators(t) {
   const near2 = 90 * 90;
+  const cars = [player.car, ...rivals.map((r) => r.car)];
   for (const c of chunks) for (const sp of c.fans) {
     const dx = sp.position.x - player.x, dz = sp.position.z - player.z, d2 = dx * dx + dz * dz;
     if (d2 > near2) continue;
@@ -416,6 +487,8 @@ function animateSpectators(t) {
     } else if (u.kind === 'placard') {
       u.body.position.y = hype > 1 ? Math.abs(Math.sin(ph * .5)) * .35 : 0;
       u.board.rotation.z = Math.sin(ph * .35) * .18;
+    } else if (u.kind === 'camera') {
+      maybeFlash(sp, t, cars);
     } else if (u.kind === 'still' && hype > 1) {
       u.arms[0].rotation.z = -2.6 - Math.sin(ph) * .3; u.arms[1].rotation.z = 2.6 + Math.sin(ph) * .3;
     }
@@ -635,7 +708,7 @@ function buildChunk(start) {
         const off = p.w / 2 + (mtn ? 1.6 : biome.dense ? 2.4 : 2.8) + (mtn ? rand() * .3 : (k % 2) * 1.3 + rand() * .6); // two loose rows
         const x = p.x + px * s * off + fwx * along, z = p.z + pz * s * off + fwz * along;
         if (tooCloseToRoad(x, z, i, mtn ? 1.3 : 1.8)) continue;
-        const r = rand(); const kind = r < .4 ? 'jump' : r < .75 ? 'placard' : 'still';
+        const r = rand(); const kind = r < .35 ? 'jump' : r < .65 ? 'placard' : r < .85 ? 'camera' : 'still';
         const fan = makeSpectator(kind, CHEERS[Math.floor(rand() * CHEERS.length)], biome.name === 'Alpine');
         fan.position.set(x, p.y, z); fan.scale.setScalar(1.45); // toy-scale fans, big enough to read on a phone
         fan.rotation.y = Math.atan2(-s * px, -s * pz) + (rand() - .5) * .4; // everyone faces the road to watch the cars
@@ -1004,6 +1077,7 @@ function updateEnvironment(dt) {
   scene.fog.near = camDist + lerp(40, 0, fogAmt); scene.fog.far = camDist + lerp(190, 120, fogAmt);
   // night lights
   const night = 1 - day; const glow = clamp((night - 0.3) * 2, 0, 1);
+  nightGlow = glow;
   headlight.intensity = glow * 18;
   beamMat.opacity = glow * 0.75;
   mats.window.emissive.setHex(0xffc65a).multiplyScalar(glow);
@@ -1202,7 +1276,7 @@ function showroomCamera() {
     for (const r of rivals) r.car.visible = false;
     const fans = [];
     for (let k = 0; k < 9; k++) {
-      const kind = ['jump', 'placard', 'still'][k % 3]; const f = makeSpectator(kind, CHEERS[k], false); f.scale.setScalar(1.45);
+      const kind = ['jump', 'placard', 'camera'][k % 3]; const f = makeSpectator(kind, CHEERS[k], false); f.scale.setScalar(1.45);
       f.position.set(o.x + Math.sin(0.5) * (k - 4) * 2.6 - Math.cos(0.5) * -12, 0, o.z - Math.cos(0.5) * (k - 4) * 2.6 - Math.sin(0.5) * -12);
       f.rotation.y = Math.atan2(Math.cos(0.5), Math.sin(0.5)); scene.add(f); fans.push(f);
     }
@@ -1241,7 +1315,7 @@ function frame(now) {
   if (state === 'menu') { for (const r of rivals) r.s = Math.max(r.s, 26); }
   updateTrack(player.idx);
   updateEnvironment(state === 'menu' ? dt * 4 : dt);
-  animateSpectators(now / 1000); updatePuffs(dt);
+  animateSpectators(now / 1000); updateFlashes(dt); updatePuffs(dt);
   updateFlames(dt, [player.car, ...rivals.map((r) => r.car)]);
   const p = player, braking = input.left && input.right;
   sfx.update(dt, { s: p.s, throttle: braking ? 0 : p.s < (p.top || 40) - 0.5 ? 1 : 0.45, braking, slip: p.slip || 0, surface: path[p.idx].surf, active: state === 'race' });
