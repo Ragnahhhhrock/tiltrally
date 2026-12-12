@@ -203,19 +203,19 @@ const RED = 0xd8202a, BLUE = 0x1d3fa0, GOLD = 0xd8b23a, WHITE = 0xf4f4f0, YEL = 
 // livery items: ['side', colour, y, height] band round the flanks; ['top', colour, x, width] stripe over bonnet/roof/boot;
 // ['bonnet', colour]; ['roof', colour]; ['lower', colour] lower half of the body
 const CARS = [
-  { name: 'Boxer GC · 1997', shape: 'sedan', base: 0x1f45b5, rim: GOLD, wing: 'tall', scoop: 1, flap: WHITE, liv: [['side', YEL, .62, .1], ['top', YEL, .38, .16], ['top', YEL, -.38, .16]] },
-  { name: 'Boxer GD Bug-eye · 2002', shape: 'sedanRound', base: 0x2449b8, rim: GOLD, wing: 'mid', scoop: 1, round: 1, flap: YEL, liv: [['side', WHITE, .55, .08], ['side', YEL, .68, .06], ['roof', YEL]] },
-  { name: 'Boxer GR Hatch · 2009', shape: 'hatch', base: 0x1b3fa8, rim: GOLD, wing: 'roof', scoop: 1, flares: 1, flap: WHITE, liv: [['lower', 0x0e1f5c], ['side', YEL, .66, .07], ['top', WHITE, 0, .3]] },
-  { name: 'Boxer VA · 2016', shape: 'sedanSharp', base: 0x173a96, rim: 0xcfd3d8, wing: 'mid', scoop: 1, liv: [['side', WHITE, .6, .1], ['bonnet', WHITE], ['roof', WHITE]] },
-  { name: 'Evo I · 1993', shape: 'sedan', base: WHITE, rim: WHITE, wing: 'lip', pods: 1, liv: [['side', RED, .55, .14], ['side', BLUE, .71, .06], ['top', RED, 0, .3]] },
-  { name: 'Evo VI · 1999', shape: 'sedan', base: RED, rim: WHITE, wing: 'tall', flares: 1, pods: 1, flap: WHITE, liv: [['lower', WHITE], ['side', BLACK, .64, .06], ['roof', WHITE]] },
-  { name: 'Evo IX · 2005', shape: 'sedanSharp', base: WHITE, rim: 0x333333, wing: 'tall', scoop: 1, flap: RED, liv: [['side', RED, .6, .16], ['top', RED, 0, .45]] },
-  { name: 'Evo X · 2010', shape: 'sedanSharp', base: BLACK, rim: RED, wing: 'tall', flares: 1, flap: RED, liv: [['side', RED, .6, .12], ['top', RED, .4, .12], ['top', RED, -.4, .12]] },
-  { name: 'GT-Four · 1992', shape: 'coupe', base: WHITE, rim: WHITE, wing: 'lip', pods: 1, liv: [['side', RED, .55, .1], ['side', GREEN, .66, .07], ['bonnet', RED]] },
-  { name: 'Whale-Tail RS · 1994', shape: 'escort', base: WHITE, rim: WHITE, wing: 'whale', flares: 1, flap: BLUE, liv: [['side', BLUE, .6, .14], ['side', RED, .73, .05], ['top', BLUE, 0, .5]] },
-  { name: 'Maxi Kit Car · 1998', shape: 'hatch', scale: .92, base: WHITE, rim: WHITE, wing: 'roof', flares: 1, flap: RED, liv: [['side', RED, .58, .12], ['side', BLUE, .7, .06], ['bonnet', RED], ['roof', BLUE]] },
-  { name: 'Wedge · 1976', shape: 'wedge', base: WHITE, rim: GOLD, wing: 'wedge', pods: 1, liv: [['side', GREEN, .5, .12], ['side', RED, .64, .06], ['top', GREEN, .3, .25], ['top', RED, -.05, .12]] },
-  { name: 'Integrale · 1992', shape: 'box', base: WHITE, rim: WHITE, wing: 'roof', flares: 1, scoop: 1, flap: 0x0f2a6b, liv: [['side', 0x0f2a6b, .55, .08], ['side', 0x6fb4e8, .65, .06], ['side', RED, .73, .05], ['top', 0x0f2a6b, .36, .12], ['top', 0x6fb4e8, .22, .1], ['top', RED, .1, .08]] },
+  { name: 'Boxer GC · 1997', engine: 'boxer', shape: 'sedan', base: 0x1f45b5, rim: GOLD, wing: 'tall', scoop: 1, flap: WHITE, liv: [['side', YEL, .62, .1], ['top', YEL, .38, .16], ['top', YEL, -.38, .16]] },
+  { name: 'Boxer GD Bug-eye · 2002', engine: 'boxer', shape: 'sedanRound', base: 0x2449b8, rim: GOLD, wing: 'mid', scoop: 1, round: 1, flap: YEL, liv: [['side', WHITE, .55, .08], ['side', YEL, .68, .06], ['roof', YEL]] },
+  { name: 'Boxer GR Hatch · 2009', engine: 'boxer', shape: 'hatch', base: 0x1b3fa8, rim: GOLD, wing: 'roof', scoop: 1, flares: 1, flap: WHITE, liv: [['lower', 0x0e1f5c], ['side', YEL, .66, .07], ['top', WHITE, 0, .3]] },
+  { name: 'Boxer VA · 2016', engine: 'boxer', shape: 'sedanSharp', base: 0x173a96, rim: 0xcfd3d8, wing: 'mid', scoop: 1, liv: [['side', WHITE, .6, .1], ['bonnet', WHITE], ['roof', WHITE]] },
+  { name: 'Evo I · 1993', engine: 'evo', shape: 'sedan', base: WHITE, rim: WHITE, wing: 'lip', pods: 1, liv: [['side', RED, .55, .14], ['side', BLUE, .71, .06], ['top', RED, 0, .3]] },
+  { name: 'Evo VI · 1999', engine: 'evo', shape: 'sedan', base: RED, rim: WHITE, wing: 'tall', flares: 1, pods: 1, flap: WHITE, liv: [['lower', WHITE], ['side', BLACK, .64, .06], ['roof', WHITE]] },
+  { name: 'Evo IX · 2005', engine: 'evo', shape: 'sedanSharp', base: WHITE, rim: 0x333333, wing: 'tall', scoop: 1, flap: RED, liv: [['side', RED, .6, .16], ['top', RED, 0, .45]] },
+  { name: 'Evo X · 2010', engine: 'evo', shape: 'sedanSharp', base: BLACK, rim: RED, wing: 'tall', flares: 1, flap: RED, liv: [['side', RED, .6, .12], ['top', RED, .4, .12], ['top', RED, -.4, .12]] },
+  { name: 'GT-Four · 1992', engine: 'celica', shape: 'coupe', base: WHITE, rim: WHITE, wing: 'lip', pods: 1, liv: [['side', RED, .55, .1], ['side', GREEN, .66, .07], ['bonnet', RED]] },
+  { name: 'Whale-Tail RS · 1994', engine: 'cosworth', shape: 'escort', base: WHITE, rim: WHITE, wing: 'whale', flares: 1, flap: BLUE, liv: [['side', BLUE, .6, .14], ['side', RED, .73, .05], ['top', BLUE, 0, .5]] },
+  { name: 'Maxi Kit Car · 1998', engine: 'maxi', shape: 'hatch', scale: .92, base: WHITE, rim: WHITE, wing: 'roof', flares: 1, flap: RED, liv: [['side', RED, .58, .12], ['side', BLUE, .7, .06], ['bonnet', RED], ['roof', BLUE]] },
+  { name: 'Wedge · 1976', engine: 'v6', shape: 'wedge', base: WHITE, rim: GOLD, wing: 'wedge', pods: 1, liv: [['side', GREEN, .5, .12], ['side', RED, .64, .06], ['top', GREEN, .3, .25], ['top', RED, -.05, .12]] },
+  { name: 'Integrale · 1992', engine: 'delta', shape: 'box', base: WHITE, rim: WHITE, wing: 'roof', flares: 1, scoop: 1, flap: 0x0f2a6b, liv: [['side', 0x0f2a6b, .55, .08], ['side', 0x6fb4e8, .65, .06], ['side', RED, .73, .05], ['top', 0x0f2a6b, .36, .12], ['top', 0x6fb4e8, .22, .1], ['top', RED, .1, .08]] },
 ];
 const flameGeo = new THREE.ConeGeometry(.2, .75, 8).rotateX(-Math.PI / 2);
 const flameMatO = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -723,6 +723,7 @@ function setPlayerCar(k) {
   scene.remove(old); scene.add(car); player.car = car; car.add(headlight, headlight.target);
   const el = $('carName'); if (el) el.textContent = CARS[carChoice].name;
   if (hero) hero.setCar(CARS[carChoice], Math.sign(k - prevChoice) || 1);
+  sfx.setEngine(CARS[carChoice].engine, state !== 'race'); // rev it in the picker so you hear the car
 }
 let hero = null, prevChoice = 0;
 player.car.add(headlight, headlight.target);
@@ -1133,6 +1134,7 @@ window.addEventListener('keyup', (e) => {
 $('goBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
 $('againBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+sfx.setEngine(CARS[carChoice].engine);
 sfx.setPopListener((big) => { if (state === 'race') popFlame(player.car, big); });
 const soundLabel = () => { $('soundBtn').textContent = sfx.soundOn() ? '🔊 Sound on' : '🔇 Sound off'; };
 $('soundBtn').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); soundLabel(); }); soundLabel();

@@ -1,9 +1,26 @@
-// Synthesised rally-car audio (Web Audio, no sound files): engine with a 5-speed gearbox, up/down shifts,
-// anti-lag pops and crackles, brake/tyre squeal and gravel/ice surface noise.
+// Synthesised rally-car audio (Web Audio, no sound files): a per-car engine model with a 5-speed gearbox,
+// up/down shifts, turbo whistle and blow-off, anti-lag pops and crackles, tyre squeal and surface noise.
+// Each car family is tuned by ear against reference footage of the real thing (nothing is sampled):
+//   boxer    flat-four with unequal-length headers: the off-beat "burble" comes from a half-order AM throb
+//   evo/delta/cosworth/celica  inline turbo fours at 2x crank order, differing in rasp, whistle and anti-lag
+//   maxi     high-revving naturally aspirated 2.0 kit car: no turbo, lots of induction rasp, 8,800 rpm
+//   v6       Dino 65-degree V6: 3x crank order with a 1.5x exhaust note, smooth rising howl
+const PITCH = 1.3; // overall register: sits the note a touch above true firing order (gruff, not too low, not F1)
 const GEARS = [0, 9, 17, 25, 33, 41]; // speed (world units/s) where each gear starts; top is 6th band
+export const ENGINES = {
+  // oscs: [wave, multiple of crank Hz, detune cents, level]; lump: depth/ratio of a crank-locked throb
+  boxer:    { lo: 2400, hi: 7000, idle: 950,  oscs: [['sawtooth', 1, 0, .7], ['square', 2, 6, .5], ['sawtooth', .5, -4, .45]], drive: 3.2, lp: 650,  lpRpm: .14, q: 4, lump: .55, lumpRatio: .5, lumpWave: 'square', turbo: .7, bov: .3, pops: 1, rasp: .15, vol: 1.05 },
+  evo:      { lo: 2800, hi: 7400, idle: 1000, oscs: [['sawtooth', 2, 0, .8], ['sawtooth', 2, 11, .5], ['square', 1, 0, .3]], drive: 2.6, lp: 900, lpRpm: .2, q: 3, lump: .12, lumpRatio: 1, lumpWave: 'sine', turbo: 1, bov: .2, pops: 1.4, rasp: .3, vol: 1 },
+  celica:   { lo: 2600, hi: 7000, idle: 900,  oscs: [['sawtooth', 2, 0, .8], ['triangle', 4, 0, .3], ['square', 1, 3, .25]], drive: 2, lp: 800,  lpRpm: .17, q: 2.5, lump: .08, lumpRatio: 1, lumpWave: 'sine', turbo: .8, bov: 1, pops: .6, rasp: .2, vol: .95 },
+  cosworth: { lo: 2800, hi: 7300, idle: 1050, oscs: [['sawtooth', 2, 0, .8], ['sawtooth', 2, -14, .55], ['square', 1, 0, .35]], drive: 3.4, lp: 1000, lpRpm: .22, q: 3.5, lump: .18, lumpRatio: 1, lumpWave: 'triangle', turbo: 1.2, bov: .1, pops: 1.6, rasp: .45, vol: 1 },
+  delta:    { lo: 2500, hi: 6900, idle: 950,  oscs: [['sawtooth', 2, 0, .85], ['square', 1, 4, .45], ['sawtooth', 4, 7, .2]], drive: 3, lp: 700, lpRpm: .16, q: 3.5, lump: .2, lumpRatio: 1, lumpWave: 'sine', turbo: 1.1, bov: .4, pops: 1.2, rasp: .25, vol: 1.05 },
+  maxi:     { lo: 4200, hi: 8800, idle: 1300, oscs: [['sawtooth', 2, 0, .75], ['square', 4, 5, .25], ['sawtooth', 1, 0, .2]], drive: 2.8, lp: 1300, lpRpm: .3, q: 2.5, lump: .06, lumpRatio: 1, lumpWave: 'sine', turbo: 0, bov: 0, pops: .35, rasp: .8, vol: .85 },
+  v6:       { lo: 3200, hi: 8200, idle: 1000, oscs: [['sawtooth', 3, 0, .75], ['sawtooth', 1.5, 0, .5], ['triangle', 6, 3, .3]], drive: 1.8, lp: 1200, lpRpm: .26, q: 2, lump: .1, lumpRatio: 1.5, lumpWave: 'sine', turbo: 0, bov: 0, pops: .3, rasp: .5, vol: .95 },
+};
 let ctx = null, master = null, on = true;
-let eng = null, noiseBuf = null, squeal = null, rumble = null;
-let gear = 1, rpm = 900, shiftT = 0, lastS = 0, popCooldown = 0;
+let eng = null, noiseBuf = null, squeal = null, rumble = null, intake = null, whistle = null;
+let prof = ENGINES.evo, profName = 'evo';
+let gear = 1, rpm = 900, shiftT = 0, lastS = 0, popCooldown = 0, boost = 0;
 let onPop = null; // callback so the game can show exhaust flames
 
 try { on = localStorage.getItem('tiltrace-sound') !== 'off'; } catch {}
@@ -20,22 +37,42 @@ function loopNoise(type, freq, q) {
   const g = ctx.createGain(); g.gain.value = 0; src.connect(f).connect(g).connect(master); src.start();
   return { f, g };
 }
+function buildEngine() { // (re)build the oscillator bank for the current profile
+  if (!ctx) return;
+  if (eng) { const old = eng; old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); setTimeout(() => { old.nodes.forEach((n) => { try { n.stop(); } catch {} }); old.g.disconnect(); }, 200); }
+  const shaper = ctx.createWaveShaper(); const curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * prof.drive); } shaper.curve = curve;
+  const am = ctx.createGain(); am.gain.value = 1 - prof.lump; // crank-locked throb (boxer burble, V6 pulse)
+  const lfo = ctx.createOscillator(); lfo.type = prof.lumpWave; const lfoG = ctx.createGain(); lfoG.gain.value = prof.lump;
+  lfo.connect(lfoG).connect(am.gain); lfo.start();
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.Q.value = prof.q;
+  const g = ctx.createGain(); g.gain.value = 0;
+  const oscs = prof.oscs.map(([type, ratio, det, lvl]) => {
+    const o = ctx.createOscillator(); o.type = type; o.detune.value = det;
+    const og = ctx.createGain(); og.gain.value = lvl; o.connect(og).connect(shaper); o.start(); return { o, ratio };
+  });
+  shaper.connect(am).connect(lp).connect(g).connect(master);
+  eng = { oscs, lfo, lp, g, nodes: [lfo, ...oscs.map((x) => x.o)] };
+}
+// pick the engine for the player's car; rev=true gives a quick blip so you hear it in the car picker
+export function setEngine(name, rev = false) {
+  const p = ENGINES[name] || ENGINES.evo; if (p === prof && eng) { if (rev) revBlip(); return; }
+  prof = p; profName = name; rpm = p.idle; buildEngine(); if (rev) revBlip();
+}
+let blipT = 0;
+function revBlip() { if (ctx && on) blipT = 0.9; }
 export function unlock() { // must run from a tap
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.55 : 0;
     const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination);
     noiseBuf = makeNoise();
-    // engine: two detuned saws and a square sub, a growly waveshaper, then a low-pass that opens with throttle
-    const shaper = ctx.createWaveShaper(); const curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.4); } shaper.curve = curve;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.Q.value = 3;
-    const g = ctx.createGain(); g.gain.value = 0;
-    const oscs = [['sawtooth', 0], ['sawtooth', 9], ['square', 702]].map(([t, det]) => { const o = ctx.createOscillator(); o.type = t; o.detune.value = det; o.connect(shaper); o.start(); return o; });
-    shaper.connect(lp).connect(g).connect(master);
-    eng = { oscs, lp, g };
+    buildEngine();
     squeal = loopNoise('bandpass', 2600, 9);
     rumble = loopNoise('lowpass', 600, 1);
+    intake = loopNoise('bandpass', 1200, 3); // induction roar / rasp
+    const w = ctx.createOscillator(); w.type = 'sine'; const wg = ctx.createGain(); wg.gain.value = 0; w.connect(wg).connect(master); w.start();
+    whistle = { o: w, g: wg }; // turbo spool whistle
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
@@ -51,6 +88,7 @@ function burst(time, { freq = 900, q = 1.2, dur = 0.05, vol = 0.6, type = 'bandp
 }
 function antiLag(n) { // a volley of bangs and crackles from the exhaust
   if (!ctx || popCooldown > 0) return; popCooldown = 0.25;
+  n = Math.round(n * prof.pops); if (n < 1) return;
   let t = ctx.currentTime;
   for (let k = 0; k < n; k++) {
     t += 0.03 + Math.random() * 0.09;
@@ -59,29 +97,38 @@ function antiLag(n) { // a volley of bangs and crackles from the exhaust
     if (onPop) setTimeout(onPop, (t - ctx.currentTime) * 1000, big);
   }
 }
+function blowOff() { if (ctx && prof.bov && boost > 0.4) burst(ctx.currentTime + 0.01, { freq: 2800, q: 1.4, dur: 0.22 * prof.bov + 0.05, vol: 0.35 * prof.bov * boost }); }
 function shiftClick() { if (ctx) burst(ctx.currentTime, { freq: 3200, q: 4, dur: 0.03, vol: 0.25 }); }
 
 // called every frame while racing; s = speed, throttle 0..1, braking bool, slip 0..1, surface name
 export function update(dt, { s, throttle, braking, slip, surface, active }) {
   if (!ctx || !eng) return;
   const t = ctx.currentTime; popCooldown -= dt; shiftT -= dt;
-  if (!active) { eng.g.gain.setTargetAtTime(0, t, 0.1); squeal.g.gain.setTargetAtTime(0, t, 0.05); rumble.g.gain.setTargetAtTime(0, t, 0.1); return; }
+  if (!active) {
+    squeal.g.gain.setTargetAtTime(0, t, 0.05); rumble.g.gain.setTargetAtTime(0, t, 0.1);
+    if (blipT > 0) { // car-picker rev: stab the throttle, let it fall back, crackle on the overrun
+      blipT -= dt; const up = blipT > 0.6;
+      rpm += ((up ? prof.hi * 0.85 : prof.idle) - rpm) * Math.min(1, dt * (up ? 18 : 5));
+      engineVoice(t, dt, rpm, up ? 1 : 0, 0.7);
+      if (!up && blipT < 0.55 && blipT + dt >= 0.55) { blowOff(); antiLag(3); }
+    } else { eng.g.gain.setTargetAtTime(0, t, 0.1); intake.g.gain.setTargetAtTime(0, t, 0.1); whistle.g.gain.setTargetAtTime(0, t, 0.1); rpm = prof.idle; boost = 0; }
+    return;
+  }
   // gearbox
   let g = 1; while (g < GEARS.length - 1 && s >= GEARS[g]) g++;
-  if (g > gear) { gear = g; shiftT = 0.12; shiftClick(); if (Math.random() < 0.7) antiLag(2 + (Math.random() * 3 | 0)); }
+  if (g > gear) { gear = g; shiftT = 0.12; shiftClick(); blowOff(); if (Math.random() < 0.7) antiLag(2 + (Math.random() * 3 | 0)); }
   else if (g < gear) { gear = g; shiftT = -0.1; shiftClick(); antiLag(3 + (Math.random() * 4 | 0)); } // blip and crackle on downshifts
   const lo = GEARS[gear - 1], hi = GEARS[gear] || 50;
-  let target = 2600 + clamp01((s - lo) / (hi - lo)) * 4600; // turbo four: 2,600 to 7,200 rpm through each gear
-  if (s < 1) target = 1100 + throttle * 400;
+  let target = prof.lo + clamp01((s - lo) / (hi - lo)) * (prof.hi - prof.lo); // each engine's own rev band through each gear
+  if (s < 1) target = prof.idle + throttle * 500;
   if (shiftT > 0) target *= 0.72;            // revs drop as the next gear bites
   if (shiftT < 0 && shiftT > -0.1) target *= 1.18; // throttle blip on the way down
   rpm += (target - rpm) * Math.min(1, dt * 14);
-  const f = rpm / 60 * 2.6; // a little above the 4-cylinder firing rate: gruff rally car, not a screaming F1 V10
-  for (const o of eng.oscs) o.frequency.setTargetAtTime(f, t, 0.02);
-  eng.lp.frequency.setTargetAtTime(800 + throttle * 2000 + rpm * 0.18, t, 0.05);
-  eng.g.gain.setTargetAtTime(0.12 + throttle * 0.16, t, 0.05);
+  engineVoice(t, dt, rpm, shiftT > 0 ? 0.2 : throttle, 1);
   // lifting off at high revs: random crackles (anti-lag)
-  if ((braking || s < lastS - 0.4) && rpm > 4200 && Math.random() < dt * 5) antiLag(2 + (Math.random() * 3 | 0));
+  const lifting = braking || s < lastS - 0.4;
+  if (lifting && boost > 0.5 && Math.random() < dt * 2) blowOff();
+  if (lifting && rpm > prof.lo + (prof.hi - prof.lo) * 0.35 && Math.random() < dt * 5) antiLag(2 + (Math.random() * 3 | 0));
   lastS = s;
   // tyres: squeal when braking hard or sliding on tarmac; crunch on gravel; hiss on ice
   const squealAmt = surface === 'tarmac' ? clamp01((braking ? 0.6 : 0) + slip * 2.5) * clamp01(s / 15) : 0;
@@ -90,6 +137,21 @@ export function update(dt, { s, throttle, braking, slip, surface, active }) {
   const loose = surface === 'gravel' ? 0.35 : surface === 'ice' ? 0.18 : 0.04;
   rumble.f.frequency.setTargetAtTime(surface === 'ice' ? 3500 : surface === 'gravel' ? 900 : 300, t, 0.1);
   rumble.g.gain.setTargetAtTime(loose * clamp01(s / 30) * (1 + slip * 2), t, 0.1);
+}
+function engineVoice(t, dt, rpm, throttle, level) {
+  const crank = rpm / 60 * PITCH;
+  for (const { o, ratio } of eng.oscs) o.frequency.setTargetAtTime(crank * ratio, t, 0.02);
+  eng.lfo.frequency.setTargetAtTime(crank * prof.lumpRatio, t, 0.02);
+  eng.lp.frequency.setTargetAtTime(prof.lp + throttle * 1800 + rpm * prof.lpRpm, t, 0.05);
+  eng.g.gain.setTargetAtTime((0.12 + throttle * 0.16) * prof.vol * level, t, 0.05);
+  // induction: band of noise that tracks the firing frequency, louder on throttle
+  intake.f.frequency.setTargetAtTime(Math.min(6000, crank * 8), t, 0.05);
+  intake.g.gain.setTargetAtTime(prof.rasp * throttle * clamp01(rpm / prof.hi) * 0.09 * level, t, 0.05);
+  // turbo: boost builds with revs and throttle (with lag), whistle rises with it
+  const want = prof.turbo ? throttle * clamp01((rpm - prof.lo * 0.8) / (prof.hi - prof.lo * 0.8)) : 0;
+  boost += (want - boost) * Math.min(1, dt * (want > boost ? 2.5 : 8));
+  whistle.o.frequency.setTargetAtTime(1800 + boost * 4200, t, 0.05);
+  whistle.g.gain.setTargetAtTime(prof.turbo * boost * boost * 0.035 * level, t, 0.05);
 }
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
