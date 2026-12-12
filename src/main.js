@@ -1246,7 +1246,10 @@ window.addEventListener('keyup', (e) => {
 });
 $('goBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
 $('againBtn').addEventListener('click', () => { sfx.unlock(); track('play_again', { car: CARS[carChoice].name }); startRace(); });
-window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+// iOS only counts touchend/click/keydown as a gesture that can start audio (not pointerdown/touchstart).
+// Keep listening until the context is actually running, since it can be suspended again after a tab switch.
+const tapUnlock = () => { sfx.unlock(); };
+for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, tapUnlock, { capture: true, passive: true });
 sfx.setEngine(CARS[carChoice].engine);
 sfx.setPopListener((big) => { if (state === 'race') popFlame(player.car, big); });
 const soundLabel = () => { $('soundBtn').textContent = sfx.soundOn() ? '🔊 Sound on' : '🔇 Sound off'; };
@@ -1345,7 +1348,7 @@ $('pResume').addEventListener('click', resumeGame);
 $('pQuit').addEventListener('click', goHome);
 $('homeBtn').addEventListener('click', goHome);
 $('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); }); // phone locked or app switched
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); sfx.sleep(); } else sfx.wake(); }); // phone locked or app switched
 renderBoard($('top3'), 3);
 $('prevCar').addEventListener('click', () => setPlayerCar(carChoice - 1));
 $('nextCar').addEventListener('click', () => setPlayerCar(carChoice + 1));
