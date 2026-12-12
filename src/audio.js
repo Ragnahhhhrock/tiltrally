@@ -29,7 +29,7 @@ export function unlock() { // must run from a tap
     // engine: two detuned saws and a square sub, a growly waveshaper, then a low-pass that opens with throttle
     const shaper = ctx.createWaveShaper(); const curve = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.4); } shaper.curve = curve;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 3;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.Q.value = 3;
     const g = ctx.createGain(); g.gain.value = 0;
     const oscs = [['sawtooth', 0], ['sawtooth', 9], ['square', 702]].map(([t, det]) => { const o = ctx.createOscillator(); o.type = t; o.detune.value = det; o.connect(shaper); o.start(); return o; });
     shaper.connect(lp).connect(g).connect(master);
@@ -71,17 +71,17 @@ export function update(dt, { s, throttle, braking, slip, surface, active }) {
   if (g > gear) { gear = g; shiftT = 0.12; shiftClick(); if (Math.random() < 0.7) antiLag(2 + (Math.random() * 3 | 0)); }
   else if (g < gear) { gear = g; shiftT = -0.1; shiftClick(); antiLag(3 + (Math.random() * 4 | 0)); } // blip and crackle on downshifts
   const lo = GEARS[gear - 1], hi = GEARS[gear] || 50;
-  let target = 3000 + clamp01((s - lo) / (hi - lo)) * 5500; // rally engines live high in the rev range
+  let target = 2600 + clamp01((s - lo) / (hi - lo)) * 4600; // turbo four: 2,600 to 7,200 rpm through each gear
   if (s < 1) target = 1100 + throttle * 400;
   if (shiftT > 0) target *= 0.72;            // revs drop as the next gear bites
   if (shiftT < 0 && shiftT > -0.1) target *= 1.18; // throttle blip on the way down
   rpm += (target - rpm) * Math.min(1, dt * 14);
-  const f = rpm / 60 * 4; // pitched up an octave from the 4-cylinder firing rate so it reads as an engine on phone speakers
+  const f = rpm / 60 * 2.6; // a little above the 4-cylinder firing rate: gruff rally car, not a screaming F1 V10
   for (const o of eng.oscs) o.frequency.setTargetAtTime(f, t, 0.02);
-  eng.lp.frequency.setTargetAtTime(1200 + throttle * 3200 + rpm * 0.35, t, 0.05);
+  eng.lp.frequency.setTargetAtTime(800 + throttle * 2000 + rpm * 0.18, t, 0.05);
   eng.g.gain.setTargetAtTime(0.12 + throttle * 0.16, t, 0.05);
   // lifting off at high revs: random crackles (anti-lag)
-  if ((braking || s < lastS - 0.4) && rpm > 5000 && Math.random() < dt * 5) antiLag(2 + (Math.random() * 3 | 0));
+  if ((braking || s < lastS - 0.4) && rpm > 4200 && Math.random() < dt * 5) antiLag(2 + (Math.random() * 3 | 0));
   lastS = s;
   // tyres: squeal when braking hard or sliding on tarmac; crunch on gravel; hiss on ice
   const squealAmt = surface === 'tarmac' ? clamp01((braking ? 0.6 : 0) + slip * 2.5) * clamp01(s / 15) : 0;
