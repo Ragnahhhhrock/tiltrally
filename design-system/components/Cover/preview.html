@@ -1,0 +1,26 @@
+<!-- @dsCard height=300 -->
+<!DOCTYPE html><html><head><style>
+html,body{margin:0;height:100%}
+body{background:var(--night-900);position:relative;overflow:hidden;width:960px;height:300px}
+.name{position:absolute;left:40px;bottom:64px;font-family:var(--font-display);font-size:104px;line-height:.92;color:var(--chalk);max-width:440px;text-shadow:0 6px 0 var(--signal-deep)}
+.tag{position:absolute;left:44px;bottom:36px;font-family:var(--font-ui);font-size:14px;font-weight:700;color:var(--gold);max-width:440px}
+svg{position:absolute;left:480px;top:0}
+.signal{fill:var(--signal)}.gold{fill:var(--gold)}.sky{fill:var(--sky)}.grass{fill:var(--grass)}.kerb{fill:var(--kerb-red)}.chalk{fill:var(--chalk)}
+.t{rx:var(--radius-md)}
+</style></head><body>
+<svg width="480" height="300" viewBox="0 0 480 300">
+<!-- blocks: sky 480x120 top (bleeds), grass 300x180, signal 180x112, gold 180x68 (radius-md) -->
+<!-- arrangement: a strip of unequal bands like the game's sharp band between soft sky and ground -->
+<!-- pattern: kerb stripes (loud poster row) at 14px pitch, from the kerb divider; cut across the band like a road edge -->
+<!-- steps: 14px stripes, 24px (space-6) gaps, radius-md tiles -->
+<rect class="sky" x="0" y="0" width="480" height="120"/>
+<rect class="grass" x="0" y="148" width="300" height="152"/>
+<rect class="signal t" x="324" y="148" width="156" height="96"/>
+<rect class="gold t" x="324" y="256" width="156" height="60"/>
+<g>
+<rect class="kerb" x="0" y="124" width="14" height="20"/><rect class="chalk" x="14" y="124" width="14" height="20"/><rect class="kerb" x="28" y="124" width="14" height="20"/><rect class="chalk" x="42" y="124" width="14" height="20"/><rect class="kerb" x="56" y="124" width="14" height="20"/><rect class="chalk" x="70" y="124" width="14" height="20"/><rect class="kerb" x="84" y="124" width="14" height="20"/><rect class="chalk" x="98" y="124" width="14" height="20"/><rect class="kerb" x="112" y="124" width="14" height="20"/><rect class="chalk" x="126" y="124" width="14" height="20"/><rect class="kerb" x="140" y="124" width="14" height="20"/><rect class="chalk" x="154" y="124" width="14" height="20"/><rect class="kerb" x="168" y="124" width="14" height="20"/><rect class="chalk" x="182" y="124" width="14" height="20"/><rect class="kerb" x="196" y="124" width="14" height="20"/><rect class="chalk" x="210" y="124" width="14" height="20"/><rect class="kerb" x="224" y="124" width="14" height="20"/><rect class="chalk" x="238" y="124" width="14" height="20"/><rect class="kerb" x="252" y="124" width="14" height="20"/><rect class="chalk" x="266" y="124" width="14" height="20"/><rect class="kerb" x="280" y="124" width="14" height="20"/><rect class="chalk" x="294" y="124" width="14" height="20"/><rect class="kerb" x="308" y="124" width="14" height="20"/><rect class="chalk" x="322" y="124" width="14" height="20"/><rect class="kerb" x="336" y="124" width="14" height="20"/><rect class="chalk" x="350" y="124" width="14" height="20"/><rect class="kerb" x="364" y="124" width="14" height="20"/><rect class="chalk" x="378" y="124" width="14" height="20"/><rect class="kerb" x="392" y="124" width="14" height="20"/><rect class="chalk" x="406" y="124" width="14" height="20"/><rect class="kerb" x="420" y="124" width="14" height="20"/><rect class="chalk" x="434" y="124" width="14" height="20"/><rect class="kerb" x="448" y="124" width="14" height="20"/><rect class="chalk" x="462" y="124" width="14" height="20"/>
+</g>
+</svg>
+<div class="name">Tilt Race</div>
+<div class="tag">A toy rally world seen through a tilt-shift lens.</div>
+</body></html>

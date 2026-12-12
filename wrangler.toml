@@ -1,0 +1,8 @@
+name = "tiltrally"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tiltrally-scores"
+database_id = "c838db18-d595-46ab-bde0-a43c447608f1"

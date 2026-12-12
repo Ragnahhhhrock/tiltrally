@@ -1,0 +1,12 @@
+{
+  "name": "tiltrally",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tilt Rally: a tiny tilt-shift rally game",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=public/game.js",
+    "dev": "npx wrangler pages dev public"
+  },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
