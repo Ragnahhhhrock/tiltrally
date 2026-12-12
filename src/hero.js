@@ -42,7 +42,8 @@ export function createHero(canvas, deps) {
     const inside = k < 3; const a = inside ? 0.7 + k * 0.28 : 0.1 + (k - 3) * 0.2, r = inside ? R0 - 2 : R1 + 2.2 + (k % 2) * 1.1;
     const f = makeSpectator(['jump', 'placard', 'still'][k % 3], CHEERS[(k * 5) % CHEERS.length], false);
     f.scale.setScalar(1.3); f.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
-    f.rotation.y = Math.atan2(-f.position.x, -f.position.z); // facing the road
+    // everyone faces the road: inside fans look outwards, outside fans look in (and so towards the camera)
+    f.rotation.y = inside ? Math.atan2(f.position.x, f.position.z) : Math.atan2(-f.position.x, -f.position.z);
     scene.add(f); fans.push(f);
   }
   // dust

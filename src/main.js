@@ -220,6 +220,24 @@ const CARS = [
   { name: 'Wedge · 1976', engine: 'v6', shape: 'wedge', base: WHITE, rim: GOLD, wing: 'wedge', pods: 1, liv: [['side', GREEN, .5, .12], ['side', RED, .64, .06], ['top', GREEN, .3, .25], ['top', RED, -.05, .12]] },
   { name: 'Integrale · 1992', engine: 'delta', shape: 'box', base: WHITE, rim: WHITE, wing: 'roof', flares: 1, scoop: 1, flap: 0x0f2a6b, liv: [['side', 0x0f2a6b, .55, .08], ['side', 0x6fb4e8, .65, .06], ['side', RED, .73, .05], ['top', 0x0f2a6b, .36, .12], ['top', 0x6fb4e8, .22, .1], ['top', RED, .1, .08]] },
 ];
+// handling per car family, all within about ±10% so any car can win. Multipliers on the base physics:
+// top = top speed, acc = acceleration, low = extra pull below 15 m/s, turn = steering rate,
+// grip = tarmac grip, gravel / ice = grip on loose surfaces (ice also covers snow)
+const HANDLING = {
+  boxer:    { tag: 'All-rounder · best on gravel and snow', top: 1.00, acc: 1.00, low: 1.00, turn: 1.00, grip: 1.00, gravel: 1.10, ice: 1.10 },
+  evo:      { tag: 'Sharp turn-in, quick off the line · twitchy on ice', top: 1.00, acc: 1.07, low: 1.00, turn: 1.08, grip: 1.03, gravel: 1.03, ice: 0.90 },
+  celica:   { tag: 'Stable and forgiving · a little slow to turn', top: 0.98, acc: 0.98, low: 1.00, turn: 0.92, grip: 1.08, gravel: 1.05, ice: 1.05 },
+  cosworth: { tag: 'Highest top speed · heavy in hairpins', top: 1.08, acc: 0.97, low: 0.97, turn: 0.91, grip: 0.98, gravel: 1.00, ice: 0.98 },
+  delta:    { tag: 'Huge traction from low speed · lower top speed', top: 0.94, acc: 1.02, low: 1.12, turn: 1.00, grip: 1.04, gravel: 1.07, ice: 1.06 },
+  maxi:     { tag: 'Light and nimble on tarmac · weak on gravel and ice', top: 0.97, acc: 1.04, low: 1.00, turn: 1.10, grip: 1.09, gravel: 0.90, ice: 0.88 },
+  v6:       { tag: 'Fastest acceleration, very agile · loose rear, for experts', top: 1.02, acc: 1.10, low: 1.05, turn: 1.10, grip: 0.92, gravel: 0.94, ice: 0.90 },
+};
+const handlingOf = (spec) => HANDLING[spec.engine] || HANDLING.boxer;
+// 0..1 ratings for the picker bars (multiplier 0.85 -> 0, 1.15 -> 1)
+function carRatings(spec) {
+  const h = handlingOf(spec), r = (v) => clamp((v - 0.85) / 0.3, 0.08, 1);
+  return [['Speed', r(h.top)], ['Accel', r((h.acc + h.low) / 2)], ['Grip', r((h.grip + h.turn) / 2)], ['Loose', r((h.gravel + h.ice) / 2)]];
+}
 const flameGeo = new THREE.ConeGeometry(.2, .75, 8).rotateX(-Math.PI / 2);
 const flameMatO = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const flameMatY = new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -362,6 +380,7 @@ const SHIRTS = [0xe0463a, 0x3a8fe0, 0xffd23a, 0x5bc46a, 0xff8ad0, 0xf4f4f0, 0xff
 const SKINS = [0xf1c9a5, 0xe0ac7e, 0xc68c5a, 0x8d5a3b, 0x5c3a24].map((c) => M(c));
 const PANTS = [0x2b3646, 0x4a5260, 0x3a5a8a, 0x6b4f3a].map((c) => M(c));
 const HATS = [0xd8202a, 0x1d3fa0, 0xffd23a, 0xf4f4f0].map((c) => M(c));
+const camMats = { body: M(0x1d2129), lens: M(0x5a6372) };
 function makeSpectator(kind, text, cold) {
   const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
   const pick = (a) => a[Math.floor(rand() * a.length)];
@@ -384,12 +403,82 @@ function makeSpectator(kind, text, cold) {
     const card = new THREE.Mesh(placardGeo, placardMat(text)); card.castShadow = true; board.add(card);
     const back = new THREE.Mesh(placardGeo, mats.wall); back.rotation.y = Math.PI; back.position.z = -.01; board.add(back);
     body.add(board); g.userData.board = board;
+  } else if (kind === 'camera') {
+    // both hands up holding a little camera in front of the face
+    arms[0].rotation.set(-1.9, 0, .35); arms[1].rotation.set(-1.9, 0, -.35);
+    const cam = part(G.box, camMats.body, .36, .24, .16, 0, 1.68, .56); cam.castShadow = false; body.add(cam);
+    const lens = part(G.cyl, camMats.lens, .08, .08, .08, -.05, 1.67, .66); lens.rotation.x = Math.PI / 2; lens.castShadow = false; body.add(lens);
+    const bulb = new THREE.Object3D(); bulb.position.set(.11, 1.76, .66); body.add(bulb); g.userData.bulb = bulb;
+    g.userData.cool = 0;
   } else if (kind === 'still') { arms[0].rotation.z = -.15; arms[1].rotation.z = .15; }
   Object.assign(g.userData, { kind, arms, body, phase: rand() * 6.28, speed: 7 + rand() * 4 });
   return g;
 }
+
+// ---------- camera flashes ----------
+// a small pool of glow sprites and two point lights, reused for every flash so nothing is created
+// while racing and the light count never changes (no shader recompiles on iPhone)
+function flashTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.95)'); gr.addColorStop(.45, 'rgba(220,235,255,.35)'); gr.addColorStop(1, 'rgba(200,220,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const FLASH_TIME = 0.14;
+const flashSprites = [], flashLights = [];
+{
+  const tex = flashTex();
+  for (let k = 0; k < 8; k++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    sp.visible = false; sp.renderOrder = 5; sp.userData.t = 0; flashSprites.push(sp);
+  }
+  for (let k = 0; k < 2; k++) { const l = new THREE.PointLight(0xe8f0ff, 0, 14, 2); l.userData.t = 0; flashLights.push(l); }
+  scene.add(...flashSprites, ...flashLights);
+}
+let nightGlow = 0;  // 0 by day, 1 at full night (set by updateEnvironment)
+const _fp = new THREE.Vector3();
+function fireFlash(fan) {
+  fan.userData.bulb.getWorldPosition(_fp);
+  const sp = flashSprites.find((s) => !s.visible) || flashSprites.reduce((a, b) => (a.userData.t < b.userData.t ? a : b));
+  sp.position.copy(_fp); sp.userData.t = FLASH_TIME; sp.visible = true;
+  if (nightGlow > 0.05) { // only worth lighting up the surroundings once it's dark
+    const l = flashLights.reduce((a, b) => (a.userData.t < b.userData.t ? a : b));
+    l.position.copy(_fp); l.position.y += .4; l.userData.t = FLASH_TIME;
+  }
+}
+function updateFlashes(dt) {
+  const n = nightGlow;
+  for (const sp of flashSprites) {
+    if (!sp.visible) continue;
+    sp.userData.t -= dt; if (sp.userData.t <= 0) { sp.visible = false; continue; }
+    const k = sp.userData.t / FLASH_TIME; // 1 -> 0, sharp pop then quick fade
+    sp.material.opacity = lerp(.9, 1, n) * k * k;
+    sp.scale.setScalar(lerp(1.7, 4.2, n) * (.7 + .3 * k));
+  }
+  for (const l of flashLights) {
+    l.userData.t = Math.max(0, l.userData.t - dt);
+    const k = l.userData.t / FLASH_TIME;
+    l.intensity = k * k * n * 160;
+  }
+}
+// called per fan near the player: snap a photo or two as a car goes by
+function maybeFlash(fan, t, cars) {
+  const u = fan.userData; if (t < u.cool) return;
+  const px = fan.position.x, pz = fan.position.z;
+  for (const c of cars) {
+    if (!c.visible) continue;
+    const dx = c.position.x - px, dz = c.position.z - pz;
+    if (dx * dx + dz * dz < 13 * 13) {
+      if (Math.random() < .5) fireFlash(fan);
+      u.cool = t + .35 + Math.random() * .9; // the next shot (if the car is still close)
+      return;
+    }
+  }
+}
 function animateSpectators(t) {
   const near2 = 90 * 90;
+  const cars = [player.car, ...rivals.map((r) => r.car)];
   for (const c of chunks) for (const sp of c.fans) {
     const dx = sp.position.x - player.x, dz = sp.position.z - player.z, d2 = dx * dx + dz * dz;
     if (d2 > near2) continue;
@@ -401,6 +490,8 @@ function animateSpectators(t) {
     } else if (u.kind === 'placard') {
       u.body.position.y = hype > 1 ? Math.abs(Math.sin(ph * .5)) * .35 : 0;
       u.board.rotation.z = Math.sin(ph * .35) * .18;
+    } else if (u.kind === 'camera') {
+      maybeFlash(sp, t, cars);
     } else if (u.kind === 'still' && hype > 1) {
       u.arms[0].rotation.z = -2.6 - Math.sin(ph) * .3; u.arms[1].rotation.z = 2.6 + Math.sin(ph) * .3;
     }
@@ -620,7 +711,7 @@ function buildChunk(start) {
         const off = p.w / 2 + (mtn ? 1.6 : biome.dense ? 2.4 : 2.8) + (mtn ? rand() * .3 : (k % 2) * 1.3 + rand() * .6); // two loose rows
         const x = p.x + px * s * off + fwx * along, z = p.z + pz * s * off + fwz * along;
         if (tooCloseToRoad(x, z, i, mtn ? 1.3 : 1.8)) continue;
-        const r = rand(); const kind = r < .4 ? 'jump' : r < .75 ? 'placard' : 'still';
+        const r = rand(); const kind = r < .35 ? 'jump' : r < .65 ? 'placard' : r < .85 ? 'camera' : 'still';
         const fan = makeSpectator(kind, CHEERS[Math.floor(rand() * CHEERS.length)], biome.name === 'Alpine');
         fan.position.set(x, p.y, z); fan.scale.setScalar(1.45); // toy-scale fans, big enough to read on a phone
         fan.rotation.y = Math.atan2(-s * px, -s * pz) + (rand() - .5) * .4; // everyone faces the road to watch the cars
@@ -725,12 +816,17 @@ function setPlayerCar(k) {
   car.position.copy(old.position); car.rotation.copy(old.rotation); car.visible = old.visible;
   scene.remove(old); scene.add(car); player.car = car; car.add(headlight, headlight.target);
   const el = $('carName'); if (el) el.textContent = CARS[carChoice].name;
+  showCarStats();
   if (hero) hero.setCar(CARS[carChoice], Math.sign(k - prevChoice) || 1);
   sfx.setEngine(CARS[carChoice].engine, state !== 'race'); // rev it in the picker so you hear the car
   clearTimeout(carPickTimer); carPickTimer = setTimeout(() => track('car_select', { car: CARS[carChoice].name }), 1500);
 }
 let carPickTimer = 0;
 let hero = null, prevChoice = 0;
+function showCarStats() {
+  const spec = CARS[carChoice]; const box = $('carStats'); if (!box) return;
+  box.innerHTML = carRatings(spec).map(([n, v]) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('') + `<p class="tag">${handlingOf(spec).tag}</p>`;
+}
 player.car.add(headlight, headlight.target);
 const rivals = [1, 2, 3, 4, 5].map((k) => { const car = makeCar(CARS[(carChoice + k * 2) % CARS.length]); scene.add(car); return { car, t: 0, lane: 0, laneTarget: 0, s: 0, skill: 1, bump: 0, y: 0 }; });
 function shuffleRivals() { // a fresh mix of rally cars for every race, never the same as yours
@@ -863,16 +959,20 @@ function updatePlayer(dt) {
   const offroad = Math.abs(lat) > hw + 0.5;
   const lv = path[p.idx].lv;
   const mtn = biomeOf(lv).mountain;
-  const surf = SURF[path[p.idx].surf] || SURF.tarmac;
-  let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top);
-  if (mtn) top = Math.min(top, 35); // the pass is about braking and turning in, not flat-out speed
+  const sName = path[p.idx].surf;
+  const surf = SURF[sName] || SURF.tarmac;
+  const hd = handlingOf(CARS[carChoice]);
+  let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top) * hd.top;
+  if (mtn) top = Math.min(top, 35 * hd.top); // the pass is about braking and turning in, not flat-out speed
   if (both) p.s = Math.max(0, p.s - 45 * dt);
-  else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 : 11) * dt);
+  else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 * hd.low : 11) * hd.acc * dt);
   else p.s = Math.max(top, p.s - 30 * dt);
   // steering: right input turns clockwise as seen from above (negative yaw)
-  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1); // a touch more lock for the hairpins
+  const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1) * hd.turn; // a touch more lock for the hairpins
   p.h -= p.steer * rate * dt;
-  const grip = p.air ? 0.02 : Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip));
+  // the car's own grip: its loose-surface traction on gravel and ice, and in snow its ice traction takes over from tarmac grip
+  const carGrip = offroad ? hd.gravel : sName === 'gravel' ? hd.gravel : sName === 'ice' ? hd.ice : lerp(hd.grip, hd.ice, weather.snowCover);
+  const grip = p.air ? 0.02 : Math.max(0.15, (1 - weather.wet * 0.35 - weather.snowCover * 0.55) * (offroad ? 1 : surf.grip) * carGrip);
   if (path[p.idx].surf !== p.surfName) { // announce a change of surface
     if (state === 'race' && surf.icon) showBanner(`${surf.icon} ${surf.name.toUpperCase()}`, surf.tip, 1500);
     p.surfName = path[p.idx].surf;
@@ -989,6 +1089,7 @@ function updateEnvironment(dt) {
   scene.fog.near = camDist + lerp(40, 0, fogAmt); scene.fog.far = camDist + lerp(190, 120, fogAmt);
   // night lights
   const night = 1 - day; const glow = clamp((night - 0.3) * 2, 0, 1);
+  nightGlow = glow;
   headlight.intensity = glow * 18;
   beamMat.opacity = glow * 0.75;
   mats.window.emissive.setHex(0xffc65a).multiplyScalar(glow);
@@ -1188,7 +1289,7 @@ function showroomCamera() {
     for (const r of rivals) r.car.visible = false;
     const fans = [];
     for (let k = 0; k < 9; k++) {
-      const kind = ['jump', 'placard', 'still'][k % 3]; const f = makeSpectator(kind, CHEERS[k], false); f.scale.setScalar(1.45);
+      const kind = ['jump', 'placard', 'camera'][k % 3]; const f = makeSpectator(kind, CHEERS[k], false); f.scale.setScalar(1.45);
       f.position.set(o.x + Math.sin(0.5) * (k - 4) * 2.6 - Math.cos(0.5) * -12, 0, o.z - Math.cos(0.5) * (k - 4) * 2.6 - Math.sin(0.5) * -12);
       f.rotation.y = Math.atan2(Math.cos(0.5), Math.sin(0.5)); scene.add(f); fans.push(f);
     }
@@ -1227,7 +1328,7 @@ function frame(now) {
   if (state === 'menu') { for (const r of rivals) r.s = Math.max(r.s, 26); }
   updateTrack(player.idx);
   updateEnvironment(state === 'menu' ? dt * 4 : dt);
-  animateSpectators(now / 1000); updatePuffs(dt);
+  animateSpectators(now / 1000); updateFlashes(dt); updatePuffs(dt);
   updateFlames(dt, [player.car, ...rivals.map((r) => r.car)]);
   const p = player, braking = input.left && input.right;
   sfx.update(dt, { s: p.s, throttle: braking ? 0 : p.s < (p.top || 40) - 0.5 ? 1 : 0.45, braking, slip: p.slip || 0, surface: path[p.idx].surf, active: state === 'race' });
@@ -1249,6 +1350,7 @@ renderBoard($('top3'), 3);
 $('prevCar').addEventListener('click', () => setPlayerCar(carChoice - 1));
 $('nextCar').addEventListener('click', () => setPlayerCar(carChoice + 1));
 $('carName').textContent = CARS[carChoice].name;
+showCarStats();
 try {
   hero = createHero($('hero'), { makeCar, CARS, makeSpectator, gravelTex: surfMats.gravel.map, CHEERS });
   hero.setCar(CARS[carChoice]);
