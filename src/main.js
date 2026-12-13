@@ -1106,27 +1106,25 @@ const weather = { i: 0, t: 0, cloud: 0, rain: 0, snow: 0, wet: 0, snowCover: 0 }
 // ---------- nitro ----------
 // Earned for good driving (a long drift, big air from a jump, a clean section between checkpoints)
 // and every NITRO_MILESTONE points. Fire it for a short burst of extra speed.
-const NITRO_MAX = 3, NITRO_TIME = 2.5, NITRO_TOP = 1.35, NITRO_MILESTONE = 5000;
+const NITRO_MAX = 1, NITRO_TIME = 2.5, NITRO_TOP = 1.35, NITRO_MILESTONE = 5000;
 const DRIFT_SLIP = 0.2, DRIFT_TIME = 1.2, BIG_AIR = 0.6;
 const nitro = { n: 0, t: 0, drift: 0, driftGap: 0, clean: true, airT: 0, milestone: 0, earned: 0, used: 0 };
 function liveScore() { return cpCount * 1000 + Math.max(0, Math.round((player.idx - 20) * SEG)); }
 function nitroHud() {
   const b = $('nitroBtn'); if (!b) return;
   b.classList.toggle('hidden', state !== 'race' || nitro.n <= 0);
-  b.querySelector('b').textContent = nitro.n > 1 ? `×${nitro.n}` : '';
-  b.setAttribute('aria-label', `Nitro boost (${nitro.n} ready)`);
 }
 function awardNitro(reason, label) {
   if (state !== 'race') return;
   nitro.earned++;
-  if (nitro.n >= NITRO_MAX) { showBanner(label, 'Nitro tank full', 1300); return; }
+  if (nitro.n >= NITRO_MAX) { showBanner(label, 'Nitro already ready', 1300); return; }
   nitro.n++; nitroHud(); sfx.nitroReady();
   showBanner(label, `+1 NITRO · ${$('nitroBtn').dataset.hint || 'tap NITRO'}`, 1600);
   track('nitro_earned', { reason, checkpoints: cpCount, stock: nitro.n });
 }
 function fireNitro() {
-  if (state !== 'race' || nitro.n <= 0 || nitro.t > 0) return;
-  nitro.n--; nitro.t = NITRO_TIME; nitro.used++; nitroHud();
+  if (state !== 'race' || nitro.n <= 0) return;
+  nitro.n = 0; nitro.t = NITRO_TIME; nitro.used++; nitroHud();
   sfx.nitro(); popFlame(player.car, true);
   track('nitro_used', { checkpoints: cpCount, stock_left: nitro.n });
 }
@@ -1541,8 +1539,9 @@ function bindBtn(el, key) {
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
 }
 bindBtn($('left'), 'left'); bindBtn($('right'), 'right');
-$('nitroBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); fireNitro(); });
-$('nitroBtn').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+// one quick tap fires it: touchstart on phones (fastest, no delay), pointerdown for mouse and pens
+$('nitroBtn').addEventListener('touchstart', (e) => { e.preventDefault(); fireNitro(); }, { passive: false });
+$('nitroBtn').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { e.preventDefault(); fireNitro(); } });
 if (!matchMedia('(pointer: coarse)').matches) $('nitroBtn').dataset.hint = 'press ↑';
 // Long press on iOS/Android: no text selection, magnifier, callout, context menu or haptic.
 // touchstart preventDefault on the steer buttons stops the OS long-press gesture (touchend still fires for audio unlock).
