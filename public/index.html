@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#101a2c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235f8f3a'/%3E%0A%3Cpath d='M14 64V30a18 18 0 0 1 36 0v34' fill='none' stroke='%23f7f3e8' stroke-width='22'/%3E%0A%3Cpath d='M14 64V30a18 18 0 0 1 36 0v34' fill='none' stroke='%23e0463a' stroke-width='22' stroke-dasharray='5 5'/%3E%0A%3Cpath d='M14 64V30a18 18 0 0 1 36 0v34' fill='none' stroke='%232d3340' stroke-width='16'/%3E%0A%3Crect x='43' y='34' width='14' height='9' rx='2' fill='%23ffc72c' transform='rotate%2890 50 38.5%29'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="bg-tall.jpg" media="(max-aspect-ratio: 4/5)"><link rel="preload" as="image" href="bg-wide.jpg" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <title>Tilt Rally: a tiny tilt-shift rally game</title>
@@ -98,17 +98,14 @@
   .screen p { margin: 0; font-size: 17px; }
   .screen .go { font-family: var(--display); font-weight: 400; font-size: 24px; letter-spacing: 1px; background: var(--signal); box-shadow: 0 6px 0 var(--signal-deep); padding: 14px 54px; margin-top: 6px; }
   .screen .go:active { box-shadow: 0 2px 0 var(--signal-deep); }
-  /* home screen: a still from Mountain Pass (direction A, Miniature) behind a navy fade so the menu stays readable */
-  #start { --bg: url(bg-tall.jpg); background: linear-gradient(180deg, rgba(16,26,44,.78) 0, rgba(16,26,44,.45) 32%, rgba(16,26,44,.55) 55%, rgba(16,26,44,.9) 82%, var(--night) 100%), var(--bg) center / cover no-repeat, var(--night); }
-  @media (min-aspect-ratio: 4/5) { #start { --bg: url(bg-wide.jpg); background: radial-gradient(ellipse 46% 120% at 50% 50%, rgba(16,26,44,.86) 0, rgba(16,26,44,.7) 55%, rgba(16,26,44,.25) 100%), var(--bg) center / cover no-repeat, var(--night); } }
+  /* home screen: the share image (og.jpg), cropped to the hairpin on phones, behind a navy fade so the menu stays readable */
+  #start { --bg: url(og.jpg); background: linear-gradient(180deg, rgba(16,26,44,.78) 0, rgba(16,26,44,.45) 32%, rgba(16,26,44,.55) 55%, rgba(16,26,44,.9) 82%, var(--night) 100%), var(--bg) 66% center / cover no-repeat, var(--night); }
+  @media (min-aspect-ratio: 4/5) { #start { background: linear-gradient(90deg, rgba(16,26,44,.2) 0, rgba(16,26,44,.2) calc(50% - 440px), rgba(16,26,44,.9) calc(50% - 300px), rgba(16,26,44,.9) calc(50% + 300px), rgba(16,26,44,.2) calc(50% + 440px)), var(--bg) left center / cover no-repeat, var(--night); } }
   .logo { display: flex; align-items: center; gap: 10px; }
   .logo svg { width: 54px; height: 54px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
   .logo .word { font-family: var(--display); font-size: 38px; line-height: 1; transform: skewX(-10deg); text-shadow: 0 4px 0 var(--signal-deep); }
   .logo .word small { display: block; font-family: var(--ui); font-weight: 800; font-size: 13px; letter-spacing: 2px; transform: none; text-shadow: none; color: var(--gold); margin-top: 4px; }
   .kerb { height: 8px; width: min(340px, 90%); border-radius: 4px; background: var(--kerbStripe); opacity: .9; }
-  #heroWrap { position: relative; flex-shrink: 0; width: min(100%, 560px); height: min(38vh, 340px); min-height: 210px; border-radius: 20px; overflow: hidden; background: linear-gradient(#7cc6ec, #bfe6f7 70%); box-shadow: 0 0 0 3px rgba(247,243,232,.9), 0 10px 0 rgba(0,0,0,.3); }
-  #hero { width: 100%; height: 100%; display: block; position: static; object-fit: cover; }
-  #heroWrap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--kerbStripe); }
   .boardWrap { width: min(340px, 100%); margin-top: 6px; }
   .screen .sub { font-family: var(--display); color: var(--gold); font-size: 16px; margin-top: -4px; }
   .boardWrap h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; opacity: 1; }
@@ -167,7 +164,6 @@
 
 <div id="start" class="screen">
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-8 32 32)"><rect x="4" y="4" width="56" height="56" rx="14" fill="#ffc72c"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#101a2c" stroke-width="10" stroke-linecap="round"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#f7f3e8" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/><rect x="33" y="10" width="10" height="6" rx="1.5" fill="#ff5a1f" transform="rotate(-12 38 13)"/></g></svg><div class="word">TILT RALLY<small>TOY RALLY CHAMPIONSHIP</small></div></div>
-  <div id="heroWrap"><img id="hero" src="car-wedge.jpg" width="1120" height="680" alt="The white Wedge 1976 rally car sliding through a gravel hairpin as fans cheer"></div>
   <button class="go" id="goBtn">RACE!</button>
   <div class="boardWrap"><h2>Top drivers</h2><ol id="top3" class="board"></ol></div>
   <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>
