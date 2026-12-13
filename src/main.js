@@ -15,6 +15,8 @@ const MAX_DEV = 0.9;           // how far the road may wander from BASE_H
 const RIVALS = 5;
 const LV0 = Math.max(0, parseInt(new URLSearchParams(location.search).get('lv'), 10) || 0); // ?lv=N starts further into the rotation (testing)
 const ZOOM = Math.min(3, Math.max(1, parseFloat(new URLSearchParams(location.search).get('zoom')) || 1)); // ?zoom=1.8 brings the camera closer (promo capture)
+const ORBIT = parseFloat(new URLSearchParams(location.search).get('orbit')) || 0; // ?orbit=1.2 circles the camera round the car (radians/s, promo capture)
+let orbitA = 0;
 const BRIDGE_TEST = new URLSearchParams(location.search).get('bridge'); // ?bridge=arch|suspension|gorge|canyon puts that bridge early and often (testing)
 const BIOMES = [
   { name: 'Meadow', features: ['jump', 'bridge'], surfaces: ['gravel'], bridges: ['gorge', 'suspension'], ground: 0x8cc84b, verge: 0x6fae3a, props: ['tree', 'tree', 'bush', 'house', 'flower'] },
@@ -1410,7 +1412,8 @@ function updateCamera(dt) {
   camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH; camera.updateProjectionMatrix();
   // look ahead of the car so it sits in the lower part of the screen
   const ahead = pointAt(Math.min(player.idx + 10 + player.s * 0.25, path.length - 2));
-  tmpV.set(lerp(player.x, ahead.x, 0.7 / ZOOM), lerp(player.y, ahead.y, 0.5), lerp(player.z, ahead.z, 0.7 / ZOOM));
+  const lk = ORBIT ? 0.12 : 0.7 / ZOOM; // orbit shots keep the car in the middle
+  tmpV.set(lerp(player.x, ahead.x, lk), lerp(player.y, ahead.y, 0.5), lerp(player.z, ahead.z, lk));
   camTarget.lerp(tmpV, 1 - Math.exp(-dt * 4));
   // swing the camera partly with the road so it never runs sideways across a phone screen
   // on switchbacks follow the overall direction of the climb instead of each sideways leg
@@ -1420,7 +1423,8 @@ function updateCamera(dt) {
     wantYaw = angDiff(Math.atan2(b.x - a.x, b.z - a.z), BASE_H) * 0.6;
   }
   camYaw += (wantYaw - camYaw) * (1 - Math.exp(-dt * 0.8));
-  camOff.copy(CAM_OFF).applyAxisAngle(UP, camYaw);
+  orbitA += ORBIT * dt;
+  camOff.copy(CAM_OFF).applyAxisAngle(UP, camYaw + orbitA);
   camera.position.copy(camTarget).add(camOff); camera.lookAt(camTarget);
   ground.position.set(camTarget.x, -0.05, camTarget.z);
   // focus band follows the player's car on screen

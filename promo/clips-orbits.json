@@ -1,0 +1,5 @@
+[
+ {"name":"orb1","q":"lv=3","secs":4,"warm":0.3,"clock":40,"seek":"pingravel","back":15,"look":3,"dead":0.02,"time":47,"zoom":2,"drift":0.8,"orbit":1.57},
+ {"name":"orb2","q":"lv=1","secs":4,"warm":0.3,"clock":55,"seek":"jump","back":30,"time":44,"zoom":2,"orbit":-1.57},
+ {"name":"orb3","q":"lv=0&bridge=suspension","secs":4,"warm":0.3,"clock":45,"seek":"bridge","back":5,"time":41,"zoom":1.8,"orbit":1.57}
+]
