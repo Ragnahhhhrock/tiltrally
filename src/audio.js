@@ -95,13 +95,40 @@ export function unlock() { // must run from a tap (touchend/click/keydown)
   }
 }
 export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+// ---------- race music: a looping two-track playlist, streamed from an <audio> element ----------
+// Routed through Web Audio so it follows the sound toggle and the iOS silent-switch fix, and sits under the engine.
+const TRACKS = ['/music/track-1.m4a?v=1', '/music/track-2.m4a?v=1'];
+const MUSIC_VOL = 0.32;
+let musicEl = null, musicGain = null, musicIdx = 0, musicWanted = false;
+function musicSetup() {
+  if (musicEl || !ctx) return;
+  musicEl = new Audio(); musicEl.preload = 'auto'; musicEl.setAttribute('playsinline', ''); musicEl.src = TRACKS[0];
+  musicEl.addEventListener('ended', () => { musicIdx = (musicIdx + 1) % TRACKS.length; musicEl.src = TRACKS[musicIdx]; if (musicWanted && on) musicEl.play().catch(() => {}); });
+  try {
+    musicGain = ctx.createGain(); musicGain.gain.value = 0;
+    ctx.createMediaElementSource(musicEl).connect(musicGain).connect(master);
+  } catch { musicGain = null; musicEl.volume = MUSIC_VOL; } // no Web Audio routing: plain element volume
+}
+// play = true on race start / resume, false on pause / finish / home. Call from a tap so mobile lets it start.
+export function music(play) {
+  musicWanted = play; if (!ctx) return; musicSetup();
+  const t = ctx.currentTime;
+  if (play && on) {
+    if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(MUSIC_VOL, t, 0.3); }
+    if (musicEl.paused) musicEl.play().catch(() => {});
+  } else if (!musicEl.paused) {
+    if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(0, t, 0.08); }
+    const el = musicEl; setTimeout(() => { if (!musicWanted || !on) el.pause(); }, 300);
+  }
+}
 export const audioRunning = () => !!ctx && ctx.state === 'running';
 // tab hidden / phone locked: suspend so iOS doesn't leave the context "interrupted"; the next tap resumes it
-export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); }
+export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); if (musicEl) musicEl.pause(); }
 export function setSound(v) {
   on = v; try { localStorage.setItem('tiltrace-sound', v ? 'on' : 'off'); } catch {}
   if (master) master.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.05);
   if (silentEl) { if (v) silentEl.play().catch(() => {}); else silentEl.pause(); }
+  if (musicEl) music(musicWanted); // sound off stops the stream (saves data); back on picks it up if racing
 }
 function burst(time, { freq = 900, q = 1.2, dur = 0.05, vol = 0.6, type = 'bandpass' } = {}) {
   const src = ctx.createBufferSource(); src.buffer = noiseBuf;

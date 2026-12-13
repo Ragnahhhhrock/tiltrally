@@ -9,5 +9,8 @@
 /game.js
   Cache-Control: public, max-age=3600
 
+/music/*
+  Cache-Control: public, max-age=2592000
+
 /api/*
   Cache-Control: no-store
