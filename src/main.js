@@ -1119,14 +1119,14 @@ function startRace() {
   updateTrack(20);
   state = 'race';
   $('start').classList.add('hidden'); $('over').classList.add('hidden');
-  for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn']) $(id).classList.remove('hidden');
+  for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn', 'musicBtn']) $(id).classList.remove('hidden');
   $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200); sfx.music(true);
   track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
 function endRace() {
-  state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
+  state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'musicBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
@@ -1151,7 +1151,7 @@ function resumeGame() { if (state !== 'paused') return; state = 'race'; sfx.unlo
 function goHome() {
   if (state === 'paused') track('game_quit', { checkpoints: cpCount, level: cpCount + LV0 + 1, car: CARS[carChoice].name });
   state = 'menu'; sfx.music(false);
-  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
+  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'musicBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
   resetTrack(); extendPath(500); updateTrack(20);
   player.s = 0; player.idx = 20; player.x = path[20].x; player.z = path[20].z; player.y = 0;
@@ -1613,6 +1613,8 @@ function frame(now) {
 requestAnimationFrame(frame);
 $('saveBtn').addEventListener('click', saveRun);
 $('pauseBtn').addEventListener('click', pauseGame);
+const musicLabel = () => { const b = $('musicBtn'), m = sfx.musicOn(); b.classList.toggle('off', !m); b.setAttribute('aria-pressed', m ? 'true' : 'false'); b.setAttribute('aria-label', m ? 'Music on (tap to turn off)' : 'Music off (tap to turn on)'); };
+$('musicBtn').addEventListener('click', (e) => { e.preventDefault(); sfx.unlock(); sfx.setMusic(!sfx.musicOn()); musicLabel(); track('music_toggle', { music: sfx.musicOn() ? 'on' : 'off', from: state }); }); musicLabel();
 $('pResume').addEventListener('click', resumeGame);
 $('pQuit').addEventListener('click', goHome);
 $('homeBtn').addEventListener('click', goHome);
