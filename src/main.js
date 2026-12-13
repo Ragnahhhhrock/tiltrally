@@ -1518,7 +1518,7 @@ $('goBtn').addEventListener('click', () => { sfx.unlock(); startRace(); });
 $('againBtn').addEventListener('click', () => { sfx.unlock(); track('play_again', { car: CARS[carChoice].name }); startRace(); });
 // iOS only counts touchend/click/keydown as a gesture that can start audio (not pointerdown/touchstart).
 // Keep listening until the context is actually running, since it can be suspended again after a tab switch.
-const tapUnlock = () => { sfx.unlock(); };
+const tapUnlock = () => { sfx.unlock(); sfx.preloadMusic(); };
 for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, tapUnlock, { capture: true, passive: true });
 sfx.setEngine(CARS[carChoice].engine);
 sfx.setPopListener((big) => { if (state === 'race') popFlame(player.car, big); });
