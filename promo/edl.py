@@ -22,7 +22,7 @@ supers = [
  (0, 4, 'title', 'TILT', None, None), (4, 8, 'title', 'TILT\nRALLY', 'arcade racer', None),
  (8, 12, 'chrome', 'FLAT\nOUT'), (12, 16, 'chrome', '8\nSTAGES'), (16, 20, 'neon', 'HAIR\nPINS'),
  (20, 24, 'chrome', 'EPIC\nBRIDGES'), (24, 28, 'neon', 'NIGHT\nRUNS'), (28, 32, 'chrome', 'RAIN\n&amp; SNOW'),
- (32, 36, 'neon', 'BIG\nAIR'), (36, 40, 'chrome', 'BEAT THE\nCLOCK'), (40, 44, 'neon', 'HIGH\nSCORES'),
+ (32, 36, 'neon', 'SLIDE\nIT!'), (36, 40, 'chrome', 'BEAT THE\nCLOCK'), (40, 44, 'neon', 'HIGH\nSCORES'),
  (44, 49, 'chrome', 'PLAY FREE\nIN YOUR\nBROWSER'),
  (49, 58.6, 'title', 'TILT\nRALLY', 'play free now', None),
 ]
