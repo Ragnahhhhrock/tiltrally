@@ -34,7 +34,8 @@
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:search" content="A mobile-first isometric arcade racer with a tilt-shift miniature look. Steer a toy car with on-screen left and right buttons against the clock and five rival cars, reaching checkpoints for extra time. Pick a classic-style rally car, shown sliding through a hairpin on the home screen; fans cheer from the roadside, gravel and ice stretches are slippery, engine and anti-lag sounds play, and a high score table keeps the best drivers. Roads get twistier, with switchback mountain passes full of hairpins, and rivals faster as levels rise, with changing scenery, day-to-night cycles and clear, cloudy, rain and snow weather.">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+  input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2433; font-family: "Trebuchet MS", system-ui, sans-serif; color: #fff; touch-action: none; }
   canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
   #hud { position: fixed; inset: 0; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) 14px 0; }
@@ -200,6 +201,6 @@
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
-<script src="game.js?v=12"></script>
+<script src="game.js?v=13"></script>
 </body>
 </html>

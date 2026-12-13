@@ -1495,6 +1495,12 @@ function bindBtn(el, key) {
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
 }
 bindBtn($('left'), 'left'); bindBtn($('right'), 'right');
+// Long press on iOS/Android: no text selection, magnifier, callout, context menu or haptic.
+// touchstart preventDefault on the steer buttons stops the OS long-press gesture (touchend still fires for audio unlock).
+for (const id of ['left', 'right']) $(id).addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+const typing = (e) => e.target && e.target.closest && e.target.closest('input');
+document.addEventListener('contextmenu', (e) => { if (!typing(e)) e.preventDefault(); });
+document.addEventListener('selectstart', (e) => { if (!typing(e)) e.preventDefault(); });
 const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') saveRun(); return; } // typing a name
