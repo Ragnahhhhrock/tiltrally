@@ -52,11 +52,7 @@
   #banner small { display: block; font-size: 16px; font-weight: 700; margin-top: 4px; }
   .btn { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); width: 42vw; max-width: 220px; height: 80px; border-radius: 22px; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; font-size: 34px; pointer-events: auto; touch-action: none; }
   .btn.on { background: rgba(255,255,255,.38); }
-  #slider { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); width: calc(100vw - 28px); max-width: 520px; height: 76px; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
-  #slider .rail { position: absolute; left: 0; right: 0; top: 50%; height: 14px; margin-top: -7px; border-radius: 8px; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35); }
-  #slider .mid { position: absolute; left: 50%; top: 50%; width: 2px; height: 26px; margin: -13px 0 0 -1px; background: rgba(255,255,255,.45); }
-  #slider .thumb { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(255,255,255,.3); border: 2px solid rgba(255,255,255,.6); box-shadow: 0 4px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; font-size: 18px; color: rgba(255,255,255,.9); transition: transform .18s ease-out; }
-  #slider.on .thumb { background: rgba(255,255,255,.45); transition: none; }
+  #left { left: 14px; } #right { right: 14px; }
   #tiltBtn { position: fixed; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 110px); pointer-events: auto; font-size: 13px; padding: 6px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.4); background: rgba(20,28,40,.5); color: #fff; }
   .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(15, 22, 34, .55); padding: 24px; }
   .screen h1 { font-size: 54px; margin: 0; letter-spacing: 2px; font-weight: 900; background: linear-gradient(#ffe08a, #ff8a5b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
@@ -181,7 +177,8 @@
 </div>
 <div id="speed" class="pill hidden">0 km/h</div>
 <div id="banner"></div>
-<div id="slider" class="hidden" aria-label="Steering slider"><div class="rail"></div><div class="mid"></div><div class="thumb">◀▶</div></div>
+<div id="left" class="btn hidden">◀</div>
+<div id="right" class="btn hidden">▶</div>
 <button id="tiltBtn" class="hidden">📱 Tilt: off</button>
 
 <div id="start" class="screen">
@@ -191,7 +188,7 @@
   <div id="carStats" aria-label="Car handling"></div>
   <button class="go" id="goBtn">RACE!</button>
   <div class="boardWrap"><h2>Top drivers</h2><ol id="top3" class="board"></ol></div>
-  <p id="help"><b>Slide the bar</b> left or right to steer. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>
+  <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>
   <div id="best"></div>
   <div id="rotate">Desktop: ← → or A / D to steer, Space to brake</div>
   <a class="coffee" data-from="home" href="https://buy.stripe.com/14AeV57a9d4paFi46oaAw0l" target="_blank" rel="noopener">☕ Buy me a coffee · A$5</a>
@@ -225,6 +222,6 @@
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
