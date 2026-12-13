@@ -2,7 +2,7 @@
 
 ## Short social post (X / Threads / Bluesky)
 Tiny cars. Big slides. 🏁
-Tilt Rally is a free tilt-shift arcade rally racer you play right in your browser. Hairpins, bridges, night stages, rain and snow, nitro, and a clock that never stops.
+Tilt Rally is a free tilt-shift arcade rally racer you play right in your browser. Hairpins, bridges, night stages, rain and snow, and a clock that never stops.
 Play now 👉 https://tiltrally.com
 #TiltRally #indiegame #browsergame #racinggame #synthwave
 
@@ -13,7 +13,7 @@ Drift the hairpins, fly the jumps, cross the bridges and beat the clock in Tilt 
 #tiltrally #indiegame #gamedev #browsergame #mobilegame #rally #arcade #synthwave #retrowave #racinggame
 
 ## Facebook / LinkedIn
-Meet Tilt Rally: a tiny tilt-shift rally game that runs in any browser, on your phone or desktop. Race through eight stages from meadows and beaches to mountain hairpins, city bridges and alpine snow, day and night. Earn nitro for drifts and big air, reach checkpoints for more time, and post your score to the leaderboard.
+Meet Tilt Rally: a tiny tilt-shift rally game that runs in any browser, on your phone or desktop. Race through eight stages from meadows and beaches to mountain hairpins, city bridges and alpine snow, day and night. Reach checkpoints for more time, and post your score to the leaderboard.
 Free to play now at https://tiltrally.com
 
 ---
@@ -32,7 +32,6 @@ Tilt Rally is a free tilt-shift arcade rally racer you play straight in your bro
 🏁 8 stages: Meadow, Beach, Town, Mountain Pass, Autumn, Desert, City and Alpine
 🌉 Suspension, arch and gorge bridges, jumps and hairpin passes
 🌙 A full day-to-night cycle with rain and snow
-🔥 Earn nitro for drifts, big air and clean sections
 ⏱ Beat the clock from checkpoint to checkpoint and top the leaderboard
 
 Steer with ◀ ▶ (or tilt your phone), arrow keys or A/D on desktop.

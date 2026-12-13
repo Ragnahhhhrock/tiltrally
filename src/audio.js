@@ -231,24 +231,6 @@ function engineVoice(t, dt, rpm, throttle, level) {
 }
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-export function nitro() { // a rushing whoosh as the nitro kicks in
-  if (!ctx || !on) return; const t = ctx.currentTime;
-  const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
-  f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.6); f.frequency.exponentialRampToValueAtTime(1200, t + 2.2);
-  const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 2.4);
-  src.loop = true; src.connect(f).connect(g).connect(master); src.start(t); src.stop(t + 2.5);
-  antiLag(4);
-}
-export function nitroReady() { // two rising chimes
-  if (!ctx || !on) return; const t = ctx.currentTime;
-  for (const [k, fr] of [[0, 880], [1, 1320]]) {
-    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = fr;
-    const g = ctx.createGain(); const s = t + k * 0.09;
-    g.gain.setValueAtTime(0.001, s); g.gain.exponentialRampToValueAtTime(0.25, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + 0.25);
-    o.connect(g).connect(master); o.start(s); o.stop(s + 0.3);
-  }
-}
 export function thump(v = 1) { // landing after a jump
   if (!ctx) return; const t = ctx.currentTime;
   burst(t, { freq: 140, q: 0.7, dur: 0.18, vol: 0.9 * v + 0.3, type: 'lowpass' });

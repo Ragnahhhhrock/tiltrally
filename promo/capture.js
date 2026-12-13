@@ -48,8 +48,6 @@ const INIT = `
         const want = Math.atan2(t.x - p.x, t.z - p.z);
         const d = ang(want - p.h) + (c.wobble ? Math.sin(performance.now() / 600) * c.wobble : 0);
         g.input.left = d > 0.05; g.input.right = d < -0.05;
-        if (c.nitro && g.nitro.n <= 0 && g.nitro.t <= 0) g.nitro.n = 1;
-        if (c.nitro && g.nitro.n > 0) g.fireNitro();
       };
     }, clip);
     const warm = Math.round((clip.warm || 3) * FPS);
