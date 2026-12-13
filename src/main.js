@@ -1114,9 +1114,9 @@ function nitroHud() {
   const b = $('nitroBtn'); if (!b) return;
   b.classList.toggle('hidden', state !== 'race' || nitro.n <= 0);
 }
-function awardNitro(reason, label) {
-  if (state !== 'race') return;
-  nitro.earned++;
+function awardNitro(reason, label, stage = cpCount) { // at most one nitro per stage (the stretch between checkpoints)
+  if (state !== 'race' || nitro.stage >= stage) return;
+  nitro.stage = stage; nitro.earned++;
   if (nitro.n >= NITRO_MAX) { showBanner(label, 'Nitro already ready', 1300); return; }
   nitro.n++; nitroHud(); sfx.nitroReady();
   showBanner(label, `+1 NITRO · ${$('nitroBtn').dataset.hint || 'tap NITRO'}`, 1600);
@@ -1139,8 +1139,8 @@ function startRace() {
     r.skill = 0.92 + Math.random() * 0.14;
   });
   timeLeft = 32; elapsed = 0; cpCount = 0; nextCp = CP_SPACING;
-  Object.assign(nitro, { n: 0, t: 0, drift: 0, driftGap: 0, clean: true, airT: 0, milestone: NITRO_MILESTONE, earned: 0, used: 0 });
-  rivals.forEach((r) => { r.nitro = 0; r.nitroT = 0; r.nitroNext = 14 + Math.random() * 14; });
+  Object.assign(nitro, { n: 0, t: 0, drift: 0, driftGap: 0, clean: true, airT: 0, milestone: NITRO_MILESTONE, earned: 0, used: 0, stage: -1 });
+  rivals.forEach((r) => { r.nitro = 0; r.nitroT = 0; r.nitroLv = -1; r.nitroNext = 0; });
   clock = 20 + Math.random() * 20; // start in the morning
   weather.i = 0; weather.t = 0;
   updateTrack(20);
@@ -1294,7 +1294,7 @@ function updatePlayer(dt) {
     track('checkpoint_reached', { checkpoint: cpCount, level: cpCount + LV0 + 1, stage: b.name, car: CARS[carChoice].name, time_left_s: Math.round(timeLeft) });
     if (b.name !== biomeOf(cpCount + LV0 - 1).name) track('stage_reached', { stage: b.name, level: cpCount + LV0 + 1, checkpoint: cpCount });
     showBanner(`CHECKPOINT ${cpCount}`, `+${Math.round(bonus)}s · Level ${cpCount + LV0 + 1} · ${b.name}${b.mountain ? ' · hairpins ahead!' : ''}`, 2200);
-    if (clean) setTimeout(() => awardNitro('clean_section', 'CLEAN SECTION!'), 1500);
+    if (clean) { const st = cpCount - 1; setTimeout(() => awardNitro('clean_section', 'CLEAN SECTION!', st), 1500); }
   }
   kickUp(p.car, path[p.idx].surf, p.s * (1 + slip * 3), dt);
   // vertical: follow the road, or fly off a crest and land again
@@ -1328,7 +1328,9 @@ function updateRivals(dt) {
     if (ahead) { const g = ahead.t - r.t; if (g < FILE_GAP) target *= clamp(g / FILE_GAP, 0.55, 1); } // hold station behind the car in front
     // rivals earn nitro over time and fire it on a clear straight
     if (state === 'race') {
-      if ((r.nitroNext -= dt) <= 0) { r.nitro = Math.min(2, r.nitro + 1); r.nitroNext = 16 + Math.random() * 16; }
+      // like the player, at most one nitro per stage: earned somewhere in each new stage, not always
+      if (p.lv !== r.nitroLv) { r.nitroLv = p.lv; r.nitroNext = Math.random() < 0.7 ? 4 + Math.random() * 14 : -1; }
+      if (r.nitroNext > 0 && (r.nitroNext -= dt) <= 0) r.nitro = 1;
       if (r.nitroT > 0) r.nitroT -= dt;
       else if (r.nitro > 0 && bend < 0.02 && (!ahead || ahead.t - r.t > FILE_GAP * 1.6) && Math.random() < dt * 0.6) { r.nitro--; r.nitroT = NITRO_TIME; }
       if (r.nitroT > 0) { target *= NITRO_TOP; if (r.car.visible && Math.random() < dt * 14) popFlame(r.car, true); }
