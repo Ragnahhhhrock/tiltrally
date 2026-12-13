@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { topScores, submitScore } from './scores.js';
-import { createHero } from './hero.js';
 import * as sfx from './audio.js';
 
 // ---------- analytics (GA4 via gtag in index.html; a no-op where gtag isn't loaded, e.g. the artifact) ----------
@@ -233,11 +232,6 @@ const HANDLING = {
   v6:       { tag: 'Fastest acceleration, very agile · loose rear, for experts', top: 1.02, acc: 1.10, low: 1.05, turn: 1.10, grip: 0.92, gravel: 0.94, ice: 0.90 },
 };
 const handlingOf = (spec) => HANDLING[spec.engine] || HANDLING.boxer;
-// 0..1 ratings for the picker bars (multiplier 0.85 -> 0, 1.15 -> 1)
-function carRatings(spec) {
-  const h = handlingOf(spec), r = (v) => clamp((v - 0.85) / 0.3, 0.08, 1);
-  return [['Speed', r(h.top)], ['Accel', r((h.acc + h.low) / 2)], ['Grip', r((h.grip + h.turn) / 2)], ['Loose', r((h.gravel + h.ice) / 2)]];
-}
 const flameGeo = new THREE.ConeGeometry(.2, .75, 8).rotateX(-Math.PI / 2);
 const flameMatO = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const flameMatY = new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -803,29 +797,18 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xfffff
 snow.frustumCulled = false; scene.add(snow);
 
 // ---------- game state ----------
-let carChoice = 0;
-try { carChoice = clamp(+localStorage.getItem('tiltrace-car') || 0, 0, CARS.length - 1); } catch {}
+// everyone drives the Wedge · 1976 (the car picker was removed); any old saved choice is ignored
+let carChoice = Math.max(0, CARS.findIndex((c) => c.name === 'Wedge · 1976'));
 const player = { car: makeCar(CARS[carChoice]), x: 0, z: 0, y: 0, h: BASE_H, va: BASE_H, s: 0, idx: 0, steer: 0 };
 scene.add(player.car);
 const headlight = new THREE.SpotLight(0xfff2c8, 0, 40, 0.6, 0.5, 1.2);
 headlight.position.set(0, 1.2, 1.5); headlight.target.position.set(0, 0, 14);
-function setPlayerCar(k) {
-  prevChoice = carChoice; carChoice = (k + CARS.length) % CARS.length;
-  try { localStorage.setItem('tiltrace-car', carChoice); } catch {}
+function setPlayerCar(k) { // dev hook only (window.__game); there is no picker in the UI
+  carChoice = (k + CARS.length) % CARS.length;
   const old = player.car; const car = makeCar(CARS[carChoice]);
   car.position.copy(old.position); car.rotation.copy(old.rotation); car.visible = old.visible;
   scene.remove(old); scene.add(car); player.car = car; car.add(headlight, headlight.target);
-  const el = $('carName'); if (el) el.textContent = CARS[carChoice].name;
-  showCarStats();
-  if (hero) hero.setCar(CARS[carChoice], Math.sign(k - prevChoice) || 1);
-  sfx.setEngine(CARS[carChoice].engine, state !== 'race'); // rev it in the picker so you hear the car
-  clearTimeout(carPickTimer); carPickTimer = setTimeout(() => track('car_select', { car: CARS[carChoice].name }), 1500);
-}
-let carPickTimer = 0;
-let hero = null, prevChoice = 0;
-function showCarStats() {
-  const spec = CARS[carChoice]; const box = $('carStats'); if (!box) return;
-  box.innerHTML = carRatings(spec).map(([n, v]) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('') + `<p class="tag">${handlingOf(spec).tag}</p>`;
+  sfx.setEngine(CARS[carChoice].engine, false);
 }
 player.car.add(headlight, headlight.target);
 const rivals = [1, 2, 3, 4, 5].map((k) => { const car = makeCar(CARS[(carChoice + k * 2) % CARS.length]); scene.add(car); return { car, t: 0, lane: 0, laneTarget: 0, s: 0, skill: 1, bump: 0, y: 0 }; });
@@ -1335,9 +1318,8 @@ function frame(now) {
   updateFlames(dt, [player.car, ...rivals.map((r) => r.car)]);
   const p = player, braking = input.left && input.right;
   sfx.update(dt, { s: p.s, throttle: braking ? 0 : p.s < (p.top || 40) - 0.5 ? 1 : 0.45, braking, slip: p.slip || 0, surface: path[p.idx].surf, active: state === 'race' });
-  // the home screen hides the track, so draw the hero there instead of the whole world
+  // the home screen hides the track behind a static car image, so skip rendering the world there
   const onHome = !$('start').classList.contains('hidden') && !showroom;
-  if (hero) hero.frame(now, onHome);
   if (!onHome) { if (showroom) showroomCamera(); else updateCamera(dt); render(); }
   requestAnimationFrame(frame);
 }
@@ -1351,12 +1333,4 @@ document.querySelectorAll('a.coffee').forEach(a => { a.addEventListener('click',
 $('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); sfx.sleep(); } else sfx.wake(); }); // phone locked or app switched
 renderBoard($('top3'), 3);
-$('prevCar').addEventListener('click', () => setPlayerCar(carChoice - 1));
-$('nextCar').addEventListener('click', () => setPlayerCar(carChoice + 1));
-$('carName').textContent = CARS[carChoice].name;
-showCarStats();
-try {
-  hero = createHero($('hero'), { makeCar, CARS, makeSpectator, gravelTex: surfMats.gravel.map, CHEERS });
-  hero.setCar(CARS[carChoice]);
-} catch (e) { console.warn('hero scene unavailable', e); $('heroWrap').classList.add('hidden'); }
 window.__game = { CARS, setPlayerCar, get path() { return path; }, player, rivals, weather, get state() { return state; }, get clock() { return clock; }, set clock(v) { clock = v; }, set timeLeft(v) { timeLeft = v; }, startRace, input, setWeather(i) { weather.i = i; weather.t = 0; } };
