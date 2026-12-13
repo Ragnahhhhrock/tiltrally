@@ -16,7 +16,7 @@ A tiny rally game with a tilt-shift miniature look. Pick a classic-style toy ral
 | Path | What |
 | --- | --- |
 | `public/` | The static site Cloudflare Pages serves: `index.html`, built `game.js`, icons, manifest, OG image, sitemap, robots, 404, privacy, `_headers` |
-| `src/` | Game source (three.js): `main.js` world, cars, physics, HUD; `hero.js` home-screen car shot; `audio.js` synthesised engine and anti-lag; `scores.js` high-score client |
+| `src/` | Game source (three.js): `main.js` world, cars, physics, HUD; `audio.js` synthesised engine and anti-lag; `scores.js` high-score client |
 | `functions/api/scores.js` | Pages Function: `GET/POST /api/scores`, stored in D1 |
 | `db/schema.sql` | D1 schema (already applied to `tiltrally-scores`) |
 | `wrangler.toml` | Pages config with the D1 binding |
