@@ -1,0 +1,9 @@
+[
+ {"name":"pin1","q":"lv=3","secs":5,"warm":0.5,"clock":40,"seek":"pin","back":25,"look":3,"dead":0.02,"time":52,"zoom":1.8},
+ {"name":"pin2","q":"lv=3","secs":5,"warm":0.5,"clock":100,"seek":"pin","from":110,"back":20,"look":3,"dead":0.02,"time":47,"zoom":1.8},
+ {"name":"gravel1","q":"lv=3","secs":5,"warm":0.5,"clock":30,"seek":"gravel","back":15,"look":3,"dead":0.02,"time":44,"zoom":1.8},
+ {"name":"gravel2","q":"lv=4","secs":5,"warm":0.5,"clock":70,"seek":"gravel","back":15,"look":3,"dead":0.02,"time":39,"zoom":1.8},
+ {"name":"gravel3","q":"lv=5","secs":5,"warm":0.5,"clock":55,"seek":"gravel","back":15,"look":3,"dead":0.02,"time":36,"zoom":1.8},
+ {"name":"ice1","q":"lv=7","secs":5,"warm":0.5,"clock":45,"seek":"ice","back":15,"look":3,"dead":0.02,"time":31,"zoom":1.8},
+ {"name":"ice2","q":"lv=7","secs":5,"warm":0.5,"clock":60,"seek":"ice","from":170,"back":10,"look":3,"dead":0.02,"weather":3,"time":28,"zoom":1.8}
+]
