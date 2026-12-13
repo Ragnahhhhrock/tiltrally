@@ -99,11 +99,14 @@ export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(
 // Routed through Web Audio so it follows the sound toggle and the iOS silent-switch fix, and sits under the engine.
 const TRACKS = ['/music/track-1.m4a?v=1', '/music/track-2.m4a?v=1'];
 const MUSIC_VOL = 0.32;
-let musicEl = null, musicGain = null, musicIdx = 0, musicWanted = false;
+let musicEl = null, musicGain = null, musicIdx = 0, musicWanted = false, musicOnFlag = true;
+try { musicOnFlag = localStorage.getItem('tiltrace-music') !== 'off'; } catch {}
+export const musicOn = () => musicOnFlag;
+export function setMusic(v) { musicOnFlag = v; try { localStorage.setItem('tiltrace-music', v ? 'on' : 'off'); } catch {} if (ctx) music(musicWanted); }
 function musicSetup() {
   if (musicEl || !ctx) return;
   musicEl = new Audio(); musicEl.preload = 'auto'; musicEl.setAttribute('playsinline', ''); musicEl.src = TRACKS[0];
-  musicEl.addEventListener('ended', () => { musicIdx = (musicIdx + 1) % TRACKS.length; musicEl.src = TRACKS[musicIdx]; if (musicWanted && on) musicEl.play().catch(() => {}); });
+  musicEl.addEventListener('ended', () => { musicIdx = (musicIdx + 1) % TRACKS.length; musicEl.src = TRACKS[musicIdx]; if (musicWanted && on && musicOnFlag) musicEl.play().catch(() => {}); });
   try {
     musicGain = ctx.createGain(); musicGain.gain.value = 0;
     ctx.createMediaElementSource(musicEl).connect(musicGain).connect(master);
@@ -113,12 +116,12 @@ function musicSetup() {
 export function music(play) {
   musicWanted = play; if (!ctx) return; musicSetup();
   const t = ctx.currentTime;
-  if (play && on) {
+  if (play && on && musicOnFlag) {
     if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(MUSIC_VOL, t, 0.3); }
     if (musicEl.paused) musicEl.play().catch(() => {});
   } else if (!musicEl.paused) {
     if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(0, t, 0.08); }
-    const el = musicEl; setTimeout(() => { if (!musicWanted || !on) el.pause(); }, 300);
+    const el = musicEl; setTimeout(() => { if (!musicWanted || !on || !musicOnFlag) el.pause(); }, 300);
   }
 }
 export const audioRunning = () => !!ctx && ctx.state === 'running';

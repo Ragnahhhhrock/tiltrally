@@ -142,6 +142,9 @@
   @media (prefers-reduced-motion: reduce) { #pace.pop { animation: none; } }
   #start:not(.hidden) ~ #soundBtn { display: block; }
   #pauseBtn { position: fixed; left: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); width: 46px; height: 40px; border-radius: 12px; border: none; background: var(--panel); color: var(--chalk); font-size: 15px; font-weight: 900; letter-spacing: -2px; box-shadow: 0 3px 0 rgba(0,0,0,.35); z-index: 5; }
+  #musicBtn { position: fixed; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); width: 46px; height: 40px; border-radius: 12px; border: none; background: var(--panel); color: var(--chalk); font-size: 22px; line-height: 1; padding: 0; box-shadow: 0 3px 0 rgba(0,0,0,.35); z-index: 5; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #musicBtn.off { color: rgba(247,243,232,.6); background: linear-gradient(135deg, transparent 20%, transparent 47%, var(--signal) 47%, var(--signal) 53%, transparent 53%) center / 70% 70% no-repeat, var(--panel); }
+  #tiltBtn { top: calc(max(10px, env(safe-area-inset-top)) + 114px); }
   .screen .ghost { font-family: var(--ui); font-weight: 800; font-size: 18px; padding: 12px 28px; min-width: 220px; border-radius: 40px; border: 2px solid rgba(247,243,232,.5); background: transparent; color: var(--chalk); }
   #pause { background: rgba(16, 26, 44, .82); justify-content: center; }
   #pause > :first-child, #pause > :last-child { margin: 0; }
@@ -176,6 +179,7 @@
 </div>
 <div id="pace" class="hidden" aria-live="polite"></div>
 <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
+<button id="musicBtn" class="hidden" aria-label="Music on" aria-pressed="true">♫</button>
 <div id="pause" class="screen hidden">
   <h1>PAUSED</h1>
   <div class="kerb"></div>
@@ -201,6 +205,6 @@
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>
