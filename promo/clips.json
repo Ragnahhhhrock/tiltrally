@@ -1,0 +1,14 @@
+[
+ {"name":"meadow","q":"lv=0","secs":4,"warm":2,"clock":40,"nitro":true},
+ {"name":"suspension","q":"lv=0&bridge=suspension","secs":5,"warm":3,"clock":45},
+ {"name":"arch","q":"lv=2&bridge=arch","secs":5,"warm":3,"clock":50},
+ {"name":"mtnday","q":"lv=3","secs":4,"warm":3,"clock":40,"look":5},
+ {"name":"mtnnight","q":"lv=3","secs":4,"warm":6,"clock":112,"look":5},
+ {"name":"beach","q":"lv=1","secs":4,"warm":4,"clock":55,"nitro":true},
+ {"name":"canyon","q":"lv=5&bridge=canyon","secs":5,"warm":3,"clock":60},
+ {"name":"citynight","q":"lv=6","secs":4,"warm":3,"clock":115,"nitro":true},
+ {"name":"alpine","q":"lv=7","secs":4,"warm":3,"clock":45,"weather":3,"wobble":0.4},
+ {"name":"autumnrain","q":"lv=4","secs":4,"warm":3,"clock":70,"weather":2,"wobble":0.5},
+ {"name":"gorge","q":"lv=3&bridge=gorge","secs":5,"warm":3,"clock":30},
+ {"name":"desert","q":"lv=5","secs":4,"warm":8,"clock":95,"nitro":true}
+]
