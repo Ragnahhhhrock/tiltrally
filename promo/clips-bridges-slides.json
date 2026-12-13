@@ -1,0 +1,13 @@
+[
+ {"name":"slideg1","q":"lv=3","secs":5,"warm":0.5,"clock":40,"seek":"pingravel","back":20,"look":3,"dead":0.02,"time":47,"zoom":1.8,"drift":0.8},
+ {"name":"slidei1","q":"lv=11","secs":5,"warm":0.5,"clock":50,"seek":"pinice","back":20,"look":3,"dead":0.02,"time":44,"zoom":1.8,"drift":0.5},
+ {"name":"slideg2","q":"lv=3","secs":5,"warm":0.5,"clock":95,"seek":"pingravel","back":10,"look":3,"dead":0.02,"time":38,"zoom":1.8,"drift":0.9},
+ {"name":"slidet","q":"lv=3","secs":5,"warm":0.5,"clock":30,"seek":"pin","back":20,"look":3,"dead":0.02,"time":51,"zoom":1.8,"drift":0.9},
+ {"name":"jump1","q":"lv=0","secs":4,"warm":0.5,"clock":40,"seek":"jump","back":40,"time":45,"zoom":1.8},
+ {"name":"jump2","q":"lv=1","secs":4,"warm":0.5,"clock":55,"seek":"jump","back":40,"time":40,"zoom":1.8},
+ {"name":"jump3","q":"lv=4","secs":4,"warm":0.5,"clock":70,"seek":"jump","back":40,"time":35,"zoom":1.8},
+ {"name":"brs","q":"lv=0&bridge=suspension","secs":5,"warm":0.5,"clock":45,"seek":"bridge","back":15,"time":42,"zoom":1.6},
+ {"name":"bra","q":"lv=2&bridge=arch","secs":5,"warm":0.5,"clock":55,"seek":"bridge","back":15,"time":39,"zoom":1.6},
+ {"name":"brg","q":"lv=3&bridge=gorge","secs":5,"warm":0.5,"clock":35,"seek":"bridge","back":15,"time":36,"zoom":1.6},
+ {"name":"brc","q":"lv=5&bridge=canyon","secs":5,"warm":0.5,"clock":60,"seek":"bridge","back":15,"time":33,"zoom":1.6}
+]

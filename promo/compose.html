@@ -101,7 +101,8 @@ window.renderFrame = async (fi) => {
     rot = Math.sin(fi * 1.37) * 0.006 * kick;
   }
   g.save(); g.translate(W / 2, H / 2); g.rotate(rot); g.translate(-W / 2, -H / 2);
-  drawImg(img, punch * (shot.end ? 1.1 : 1.04), sx, sy);
+  const zx = shot.zoom || 1; // jump shots: push in and drop the car below the centred super
+  drawImg(img, punch * zx * (shot.end ? 1.1 : 1.04), sx, sy + (shot.dy || 0) * H);
   g.restore();
   g.filter = 'none';
   // chromatic split on cuts

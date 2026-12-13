@@ -12,3 +12,5 @@ Builds the 9:16 and 16:9 promo MP4s from real gameplay (outputs are not committe
    `ffmpeg -framerate 30 -i rp/r%04d.jpg -i music.wav -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest out.mp4`
 
 Fonts (SIL OFL, Google Fonts): Orbitron, Monoton, Audiowide, Mr Dafoe.
+
+Close-up clip lists: `clips-slide.json`, `clips-bridges-slides.json`, `clips-orbits.json`, `clips-jumps.json`. Capture options: `zoom` and `orbit` (game test params ?zoom= / ?orbit=), `seek` (pin, pingravel, pinice, gravel, ice, jump, bridge) teleports to that stretch, `drift` points the nose into hairpins so the car slides, `lipAhead` starts a jump take just before the ramp. Each clip writes meta.json (per-frame [airborne, slip]); `python3 pickjumps.py out-p jumps-p.json` picks the airborne frames for the slow-motion JUMPS! shots.

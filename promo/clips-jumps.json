@@ -1,0 +1,6 @@
+[
+ {"name":"jumpa","q":"lv=3","secs":2.5,"warm":0,"clock":40,"seek":"jump","back":45,"lipAhead":12,"time":46,"zoom":2.4},
+ {"name":"jumpb","q":"lv=4","secs":2.5,"warm":0,"clock":70,"seek":"jump","back":45,"lipAhead":12,"time":35,"zoom":2.4},
+ {"name":"jumpc","q":"lv=1","secs":2.5,"warm":0,"clock":55,"seek":"jump","back":45,"lipAhead":12,"time":40,"zoom":2.4},
+ {"name":"jumpd","q":"lv=0","secs":2.5,"warm":0,"clock":45,"seek":"jump","back":45,"lipAhead":12,"time":44,"zoom":2.4,"orbit":0.8}
+]
