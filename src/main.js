@@ -1122,11 +1122,11 @@ function startRace() {
   for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn']) $(id).classList.remove('hidden');
   $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
-  showBanner('GO!', 'Hold ◀ ▶ to steer', 1200);
+  showBanner('GO!', 'Hold ◀ ▶ to steer', 1200); sfx.music(true);
   track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
 function endRace() {
-  state = 'over'; for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
+  state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
@@ -1143,14 +1143,14 @@ function endRace() {
 // ---------- pause / quit ----------
 function pauseGame() {
   if (state !== 'race') return;
-  state = 'paused'; input.left = input.right = false;
+  state = 'paused'; input.left = input.right = false; sfx.music(false);
   track('game_pause', { reason: document.hidden ? 'app_hidden' : 'button', checkpoints: cpCount });
   $('pause').classList.remove('hidden'); pauseSoundLabel();
 }
-function resumeGame() { if (state !== 'paused') return; state = 'race'; track('game_resume', { checkpoints: cpCount }); $('pause').classList.add('hidden'); last = performance.now(); }
+function resumeGame() { if (state !== 'paused') return; state = 'race'; sfx.unlock(); sfx.music(true); track('game_resume', { checkpoints: cpCount }); $('pause').classList.add('hidden'); last = performance.now(); }
 function goHome() {
   if (state === 'paused') track('game_quit', { checkpoints: cpCount, level: cpCount + LV0 + 1, car: CARS[carChoice].name });
-  state = 'menu';
+  state = 'menu'; sfx.music(false);
   for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
   resetTrack(); extendPath(500); updateTrack(20);
