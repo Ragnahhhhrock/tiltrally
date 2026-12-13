@@ -1103,31 +1103,6 @@ let timeLeft = 0, elapsed = 0, cpCount = 0, nextCp = CP_SPACING, best = 0;
 try { best = +localStorage.getItem('tiltrace-best') || 0; } catch {}
 let clock = 0, input = { left: false, right: false, tilt: 0, tiltOn: false };
 const weather = { i: 0, t: 0, cloud: 0, rain: 0, snow: 0, wet: 0, snowCover: 0 };
-// ---------- nitro ----------
-// Earned for good driving (a long drift, big air from a jump, a clean section between checkpoints)
-// and every NITRO_MILESTONE points. Fire it for a short burst of extra speed.
-const NITRO_MAX = 1, NITRO_TIME = 2.5, NITRO_TOP = 1.35, NITRO_MILESTONE = 5000;
-const DRIFT_SLIP = 0.2, DRIFT_TIME = 1.2, BIG_AIR = 0.6;
-const nitro = { n: 0, t: 0, drift: 0, driftGap: 0, clean: true, airT: 0, milestone: 0, earned: 0, used: 0 };
-function liveScore() { return cpCount * 1000 + Math.max(0, Math.round((player.idx - 20) * SEG)); }
-function nitroHud() {
-  const b = $('nitroBtn'); if (!b) return;
-  b.classList.toggle('hidden', state !== 'race' || nitro.n <= 0);
-}
-function awardNitro(reason, label, stage = cpCount) { // at most one nitro per stage (the stretch between checkpoints)
-  if (state !== 'race' || nitro.stage >= stage) return;
-  nitro.stage = stage; nitro.earned++;
-  if (nitro.n >= NITRO_MAX) { showBanner(label, 'Nitro already ready', 1300); return; }
-  nitro.n++; nitroHud(); sfx.nitroReady();
-  showBanner(label, `+1 NITRO · ${$('nitroBtn').dataset.hint || 'tap NITRO'}`, 1600);
-  track('nitro_earned', { reason, checkpoints: cpCount, stock: nitro.n });
-}
-function fireNitro() {
-  if (state !== 'race' || nitro.n <= 0) return;
-  nitro.n = 0; nitro.t = NITRO_TIME; nitro.used++; nitroHud();
-  sfx.nitro(); popFlame(player.car, true);
-  track('nitro_used', { checkpoints: cpCount, stock_left: nitro.n });
-}
 
 function startRace() {
   resetTrack(); extendPath(500);
@@ -1139,21 +1114,19 @@ function startRace() {
     r.skill = 0.92 + Math.random() * 0.14;
   });
   timeLeft = 32; elapsed = 0; cpCount = 0; nextCp = CP_SPACING;
-  Object.assign(nitro, { n: 0, t: 0, drift: 0, driftGap: 0, clean: true, airT: 0, milestone: NITRO_MILESTONE, earned: 0, used: 0, stage: -1 });
-  rivals.forEach((r) => { r.nitro = 0; r.nitroT = 0; r.nitroLv = -1; r.nitroNext = 0; });
   clock = 20 + Math.random() * 20; // start in the morning
   weather.i = 0; weather.t = 0;
   updateTrack(20);
   state = 'race';
   $('start').classList.add('hidden'); $('over').classList.add('hidden');
   for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn', 'musicBtn']) $(id).classList.remove('hidden');
-  $('pause').classList.add('hidden'); nitroHud();
+  $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200); sfx.music(true);
   track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
 function endRace() {
-  state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'musicBtn', 'pace', 'nitroBtn']) $(id).classList.add('hidden');
+  state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'musicBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
@@ -1161,7 +1134,7 @@ function endRace() {
   $('over').classList.remove('hidden');
   for (const id of ['left', 'right', 'tiltBtn', 'speed']) $(id).classList.add('hidden');
   lastRun = { score, cp: cpCount, dist, car: CARS[carChoice].name, saved: false };
-  track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', nitro_earned: nitro.earned, nitro_used: nitro.used, race_seconds: Math.round(elapsed) });
+  track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', race_seconds: Math.round(elapsed) });
   $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save score'; $('saveMsg').textContent = '';
   $('entry').classList.toggle('hidden', score <= 0);
   try { $('driverName').value = localStorage.getItem('tiltrace-name') || ''; } catch {}
@@ -1178,7 +1151,7 @@ function resumeGame() { if (state !== 'paused') return; state = 'race'; sfx.unlo
 function goHome() {
   if (state === 'paused') track('game_quit', { checkpoints: cpCount, level: cpCount + LV0 + 1, car: CARS[carChoice].name });
   state = 'menu'; sfx.music(false);
-  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'musicBtn', 'pause', 'over', 'pace', 'nitroBtn']) $(id).classList.add('hidden');
+  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'musicBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
   resetTrack(); extendPath(500); updateTrack(20);
   player.s = 0; player.idx = 20; player.x = path[20].x; player.z = path[20].z; player.y = 0;
@@ -1255,10 +1228,8 @@ function updatePlayer(dt) {
   const hd = handlingOf(CARS[carChoice]);
   let top = (offroad ? 17 : (36 + Math.min(lv, 8) * 1.2) * surf.top) * hd.top;
   if (mtn) top = Math.min(top, 35 * hd.top); // the pass is about braking and turning in, not flat-out speed
-  const boosting = nitro.t > 0;
-  if (boosting) top *= NITRO_TOP;
   if (both) p.s = Math.max(0, p.s - 45 * dt);
-  else if (p.s < top) p.s = Math.min(top, p.s + ((p.s < 15 ? 20 * hd.low : 11) * hd.acc + (boosting ? 26 : 0)) * dt);
+  else if (p.s < top) p.s = Math.min(top, p.s + (p.s < 15 ? 20 * hd.low : 11) * hd.acc * dt);
   else p.s = Math.max(top, p.s - 30 * dt);
   // steering: right input turns clockwise as seen from above (negative yaw)
   const rate = (2.5 - p.s * 0.022) * Math.min(1, p.s / 8) * (mtn ? 1.12 : 1) * hd.turn; // a touch more lock for the hairpins
@@ -1275,36 +1246,28 @@ function updatePlayer(dt) {
   p.x += Math.sin(p.va) * p.s * dt; p.z += Math.cos(p.va) * p.s * dt;
   // soft wall far from the road so nobody gets lost
   const lat2 = lateral(p.x, p.z, p.idx); const lim = hw + (path[p.idx].feat === 'bridge' ? 0.4 : mtn ? 1.6 : 12); // mountain roads and bridges have rails
-  if (Math.abs(lat2) > lim) { const q = path[p.idx]; const push = (Math.abs(lat2) - lim) * Math.sign(lat2); p.x -= Math.cos(q.h) * push; p.z += Math.sin(q.h) * push; p.s *= 0.97; nitro.clean = false; }
-  if (offroad) { nitro.clean = false; nitro.drift = 0; }
-  // drift: hold a big slide on the road at speed
-  if (!p.air && !offroad && slip > DRIFT_SLIP && p.s > 14) {
-    nitro.drift += dt; nitro.driftGap = 0;
-    if (nitro.drift >= DRIFT_TIME) { nitro.drift = -99; awardNitro('drift', 'DRIFT!'); } // one award per slide
-  } else if ((nitro.driftGap += dt) > 0.3) nitro.drift = 0;
+  if (Math.abs(lat2) > lim) { const q = path[p.idx]; const push = (Math.abs(lat2) - lim) * Math.sign(lat2); p.x -= Math.cos(q.h) * push; p.z += Math.sin(q.h) * push; p.s *= 0.97; }
   const prevIdx = p.idx; p.idx = nearestIndex(p.x, p.z, p.idx);
   let hitLip = false; for (let k = Math.max(prevIdx, p.idx - 3); k <= p.idx; k++) if (path[k].lip) hitLip = true;
   // checkpoint
   if (p.idx >= nextCp) {
     cpCount++; nextCp += CP_SPACING;
-    const clean = nitro.clean; nitro.clean = true;
     const bonus = Math.max(24 - cpCount * 1.2, 15);
     timeLeft += bonus;
     const b = biomeOf(cpCount + LV0);
     track('checkpoint_reached', { checkpoint: cpCount, level: cpCount + LV0 + 1, stage: b.name, car: CARS[carChoice].name, time_left_s: Math.round(timeLeft) });
     if (b.name !== biomeOf(cpCount + LV0 - 1).name) track('stage_reached', { stage: b.name, level: cpCount + LV0 + 1, checkpoint: cpCount });
     showBanner(`CHECKPOINT ${cpCount}`, `+${Math.round(bonus)}s · Level ${cpCount + LV0 + 1} · ${b.name}${b.mountain ? ' · hairpins ahead!' : ''}`, 2200);
-    if (clean) { const st = cpCount - 1; setTimeout(() => awardNitro('clean_section', 'CLEAN SECTION!', st), 1500); }
   }
   kickUp(p.car, path[p.idx].surf, p.s * (1 + slip * 3), dt);
   // vertical: follow the road, or fly off a crest and land again
   const gy = groundY(p.x, p.z, p.idx);
   if (p.air) {
-    p.vy -= 26 * dt; p.y += p.vy * dt; nitro.airT += dt;
-    if (p.y <= gy) { nitro.lastAir = nitro.airT; if (nitro.airT >= BIG_AIR && nitro.airS >= 30 && !offroad) awardNitro('big_air', 'BIG AIR!'); p.air = false; p.y = gy; p.s *= 0.94; sfx.thump(Math.min(1, -p.vy / 10)); for (let k = 0; k < 6; k++) kickUp(p.car, 'gravel', 40, 1); }
+    p.vy -= 26 * dt; p.y += p.vy * dt;
+    if (p.y <= gy) { p.air = false; p.y = gy; p.s *= 0.94; sfx.thump(Math.min(1, -p.vy / 10)); for (let k = 0; k < 6; k++) kickUp(p.car, 'gravel', 40, 1); }
   } else {
     const climb = (gy - p.y) / Math.max(dt, 1e-3);
-    if (hitLip && p.s > 12) { p.air = true; nitro.airT = 0; nitro.airS = p.s; p.vy = Math.max(climb, p.s * 0.2); p.y = gy; }
+    if (hitLip && p.s > 12) { p.air = true; p.vy = Math.max(climb, p.s * 0.2); p.y = gy; }
     else p.y = gy;
   }
   p.car.position.set(p.x, p.y, p.z); p.car.rotation.y = p.h;
@@ -1326,19 +1289,10 @@ function updateRivals(dt) {
     target *= 1 + clamp(gap / 800, -0.2, 0.15); // gentle rubber band so the field stays in reach
     const ahead = order[order.indexOf(r) - 1];
     if (ahead) { const g = ahead.t - r.t; if (g < FILE_GAP) target *= clamp(g / FILE_GAP, 0.55, 1); } // hold station behind the car in front
-    // rivals earn nitro over time and fire it on a clear straight
-    if (state === 'race') {
-      // like the player, at most one nitro per stage: earned somewhere in each new stage, not always
-      if (p.lv !== r.nitroLv) { r.nitroLv = p.lv; r.nitroNext = Math.random() < 0.7 ? 4 + Math.random() * 14 : -1; }
-      if (r.nitroNext > 0 && (r.nitroNext -= dt) <= 0) r.nitro = 1;
-      if (r.nitroT > 0) r.nitroT -= dt;
-      else if (r.nitro > 0 && bend < 0.02 && (!ahead || ahead.t - r.t > FILE_GAP * 1.6) && Math.random() < dt * 0.6) { r.nitro--; r.nitroT = NITRO_TIME; }
-      if (r.nitroT > 0) { target *= NITRO_TOP; if (r.car.visible && Math.random() < dt * 14) popFlame(r.car, true); }
-    } else r.nitroT = 0;
     if (state !== 'race') target = 0;
     const rs = path[i].surf; if (rs === 'gravel') target *= 0.9; else if (rs === 'ice') target *= 0.82;
     if (r.s > target + 4 && r.car.visible && Math.random() < dt * 4) popFlame(r.car, Math.random() < .5); // anti-lag as they brake
-    r.s += clamp(target - r.s, -25 * dt, (r.nitroT > 0 ? 30 : 9) * dt);
+    r.s += clamp(target - r.s, -25 * dt, 9 * dt);
     r.t = Math.min(r.t + (r.s * dt) / SEG, path.length - 3);
     // lane changes; smart rivals try to block when you're right behind them
     r.laneTarget = 0; // single file down the middle of the road
@@ -1541,10 +1495,6 @@ function bindBtn(el, key) {
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
 }
 bindBtn($('left'), 'left'); bindBtn($('right'), 'right');
-// one quick tap fires it: touchstart on phones (fastest, no delay), pointerdown for mouse and pens
-$('nitroBtn').addEventListener('touchstart', (e) => { e.preventDefault(); fireNitro(); }, { passive: false });
-$('nitroBtn').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { e.preventDefault(); fireNitro(); } });
-if (!matchMedia('(pointer: coarse)').matches) $('nitroBtn').dataset.hint = 'press ↑';
 // Long press on iOS/Android: no text selection, magnifier, callout, context menu or haptic.
 // touchstart preventDefault on the steer buttons stops the OS long-press gesture (touchend still fires for audio unlock).
 for (const id of ['left', 'right']) $(id).addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -1557,7 +1507,6 @@ window.addEventListener('keydown', (e) => {
   if (keyMap[e.code]) input[keyMap[e.code]] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'race') pauseGame(); else if (state === 'paused') resumeGame(); return; }
   if (state === 'paused') return;
-  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyN') { fireNitro(); e.preventDefault(); }
   if (e.code === 'Space') { input.left = input.right = true; e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'Space') && state !== 'race') { sfx.unlock(); startRace(); }
 });
@@ -1636,9 +1585,7 @@ function frame(now) {
   }
   if (state === 'race') {
     elapsed += dt; timeLeft -= dt;
-    if (nitro.t > 0) { nitro.t -= dt; if (Math.random() < dt * 18) popFlame(player.car, true); }
     updatePlayer(dt);
-    if (liveScore() >= nitro.milestone) { const m = nitro.milestone; nitro.milestone += NITRO_MILESTONE; awardNitro('milestone', `${m.toLocaleString()} POINTS!`); }
     if (timeLeft <= 0) { timeLeft = 0; endRace(); }
     updateHud(); updatePace(dt);
   } else if (state === 'menu') {
@@ -1675,4 +1622,4 @@ document.querySelectorAll('a.coffee').forEach(a => { a.addEventListener('click',
 $('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); sfx.sleep(); } else sfx.wake(); }); // phone locked or app switched
 renderBoard($('top3'), 3);
-window.__game = { CARS, nitro, awardNitro, fireNitro, setPlayerCar, get path() { return path; }, player, rivals, weather, get state() { return state; }, get clock() { return clock; }, set clock(v) { clock = v; }, set timeLeft(v) { timeLeft = v; }, startRace, input, setWeather(i) { weather.i = i; weather.t = 0; } };
+window.__game = { CARS, setPlayerCar, get path() { return path; }, player, rivals, weather, get state() { return state; }, get clock() { return clock; }, set clock(v) { clock = v; }, set timeLeft(v) { timeLeft = v; }, startRace, input, setWeather(i) { weather.i = i; weather.t = 0; } };

@@ -9,8 +9,7 @@ A tiny rally game with a tilt-shift miniature look. Pick a classic-style toy ral
 ## Controls
 
 - Phone: hold ◀ ▶ to steer, both to brake, HANDBRAKE to swing the tail round hairpins. Tilt steering where the phone allows it.
-- Keyboard: ← → or A / D steer, Space brakes, ↑ / W / N fires nitro, Esc or P pauses.
-- Nitro: earned for a long drift, big air off a jump, a clean section between checkpoints (no wall or off-road), and every 5,000 points. At most one per stage (between checkpoints), one at a time: the button shows when it's ready and hides after you use it. Rivals follow the same once-per-stage limit.
+- Keyboard: ← → or A / D steer, Space brakes, Shift or ↓ is the handbrake, Esc or P pauses.
 
 ## Project layout
 

@@ -47,7 +47,7 @@
   #pos { font-size: 26px; font-weight: 800; }
   #pos small, #time small { font-size: 13px; opacity: .8; font-weight: 600; }
   .stat { font-size: 13px; line-height: 1.35; text-align: right; }
-  #speed { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 170px); font-size: 15px; font-weight: 700; }
+  #speed { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); font-size: 15px; font-weight: 700; }
   #banner { position: fixed; top: 26%; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 900; opacity: 0; transition: opacity .3s, transform .3s; transform: scale(.8); text-shadow: 0 3px 8px rgba(0,0,0,.5); pointer-events: none; }
   #banner.show { opacity: 1; transform: scale(1); }
   #banner small { display: block; font-size: 16px; font-weight: 700; margin-top: 4px; }
@@ -142,10 +142,6 @@
   #start:not(.hidden) ~ #soundBtn { display: block; }
   #pauseBtn { position: fixed; left: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); width: 46px; height: 40px; border-radius: 12px; border: none; background: var(--panel); color: var(--chalk); font-size: 15px; font-weight: 900; letter-spacing: -2px; box-shadow: 0 3px 0 rgba(0,0,0,.35); z-index: 5; }
   #musicBtn { position: fixed; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); width: 46px; height: 40px; border-radius: 12px; border: none; background: var(--panel); color: var(--chalk); font-size: 22px; line-height: 1; padding: 0; box-shadow: 0 3px 0 rgba(0,0,0,.35); z-index: 5; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #nitroBtn { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); width: 70px; height: 70px; margin-left: -35px; border-radius: 50%; border: 3px solid var(--chalk); background: radial-gradient(circle at 35% 30%, #5fd4ff, #1479d6 60%, #0b3f86); color: var(--chalk); font-family: var(--display); font-size: 12px; letter-spacing: .5px; line-height: 1; padding: 0; box-shadow: 0 4px 0 rgba(0,0,0,.4), 0 0 18px rgba(95,212,255,.7); z-index: 5; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; animation: nitroGlow .9s ease-in-out infinite alternate; }
-  #nitroBtn span { display: block; font-size: 22px; margin-bottom: 2px; }
-  #nitroBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.4), 0 0 18px rgba(95,212,255,.7); }
-  @keyframes nitroGlow { to { box-shadow: 0 4px 0 rgba(0,0,0,.4), 0 0 30px rgba(95,212,255,1); } }
   #musicBtn.off { color: rgba(247,243,232,.6); background: linear-gradient(135deg, transparent 20%, transparent 47%, var(--signal) 47%, var(--signal) 53%, transparent 53%) center / 70% 70% no-repeat, var(--panel); }
   #tiltBtn { top: calc(max(10px, env(safe-area-inset-top)) + 114px); }
   .screen .ghost { font-family: var(--ui); font-weight: 800; font-size: 18px; padding: 12px 28px; min-width: 220px; border-radius: 40px; border: 2px solid rgba(247,243,232,.5); background: transparent; color: var(--chalk); }
@@ -173,15 +169,14 @@
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-8 32 32)"><rect x="4" y="4" width="56" height="56" rx="14" fill="#ffc72c"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#101a2c" stroke-width="10" stroke-linecap="round"/><path d="M10 50 L40 42 Q54 38 42 31 L24 26 Q10 22 24 17 L52 11" fill="none" stroke="#f7f3e8" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/><rect x="33" y="10" width="10" height="6" rx="1.5" fill="#ff5a1f" transform="rotate(-12 38 13)"/></g></svg><div class="word">TILT RALLY<small>TOY RALLY CHAMPIONSHIP</small></div></div>
   <button class="go" id="goBtn">RACE!</button>
   <div class="boardWrap"><h2>Top drivers</h2><ol id="top3" class="board"></ol></div>
-  <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins. Drift, jump and drive clean to earn <b>nitro</b>.</p>
+  <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>
   <div id="best"></div>
-  <div id="rotate">Desktop: ← → or A / D to steer, Space to brake, ↑ or W for nitro</div>
+  <div id="rotate">Desktop: ← → or A / D to steer, Space to brake</div>
   <a class="coffee" data-from="home" href="https://buy.stripe.com/14AeV57a9d4paFi46oaAw0l" target="_blank" rel="noopener">☕ Buy me a coffee · A$5</a>
   <a class="badge" href="https://30products30days.com/" target="_blank" rel="noopener">Part of <b>30 Products 30 Days</b></a>
 </div>
 <div id="pace" class="hidden" aria-live="polite"></div>
 <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
-<button id="nitroBtn" class="hidden" aria-label="Nitro boost"><span>🔥</span>NITRO</button>
 <button id="musicBtn" class="hidden" aria-label="Music on" aria-pressed="true">♫</button>
 <div id="pause" class="screen hidden">
   <h1>PAUSED</h1>
@@ -208,6 +203,6 @@
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
-<script src="game.js?v=19"></script>
+<script src="game.js?v=20"></script>
 </body>
 </html>
