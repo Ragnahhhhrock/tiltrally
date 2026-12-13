@@ -95,43 +95,65 @@ export function unlock() { // must run from a tap (touchend/click/keydown)
   }
 }
 export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
-// ---------- race music: a looping two-track playlist, streamed from an <audio> element ----------
-// Routed through Web Audio so it follows the sound toggle and the iOS silent-switch fix, and sits under the engine.
+// ---------- race music: a looping two-track playlist ----------
+// Decoded into AudioBuffers and played through Web Audio, the same path as the engine. (An <audio> element routed
+// through createMediaElementSource stayed silent on iPhone.) One track is held in memory at a time.
 const TRACKS = ['/music/track-1.m4a?v=1', '/music/track-2.m4a?v=1'];
 const MUSIC_VOL = 0.32;
-let musicEl = null, musicGain = null, musicIdx = 0, musicWanted = false, musicOnFlag = true;
+let musicGain = null, musicIdx = 0, musicWanted = false, musicOnFlag = true;
+let musicBuf = null, musicBufIdx = -1, musicLoading = null, musicSrc = null, musicAt = 0, musicOffset = 0;
 try { musicOnFlag = localStorage.getItem('tiltrace-music') !== 'off'; } catch {}
 export const musicOn = () => musicOnFlag;
 export function setMusic(v) { musicOnFlag = v; try { localStorage.setItem('tiltrace-music', v ? 'on' : 'off'); } catch {} if (ctx) music(musicWanted); }
-function musicSetup() {
-  if (musicEl || !ctx) return;
-  musicEl = new Audio(); musicEl.preload = 'auto'; musicEl.setAttribute('playsinline', ''); musicEl.src = TRACKS[0];
-  musicEl.addEventListener('ended', () => { musicIdx = (musicIdx + 1) % TRACKS.length; musicEl.src = TRACKS[musicIdx]; if (musicWanted && on && musicOnFlag) musicEl.play().catch(() => {}); });
-  try {
-    musicGain = ctx.createGain(); musicGain.gain.value = 0;
-    ctx.createMediaElementSource(musicEl).connect(musicGain).connect(master);
-  } catch { musicGain = null; musicEl.volume = MUSIC_VOL; } // no Web Audio routing: plain element volume
+const musicShould = () => musicWanted && on && musicOnFlag;
+function loadTrack(i) {
+  if (musicBufIdx === i && musicBuf) return Promise.resolve(musicBuf);
+  if (musicLoading && musicLoading.i === i) return musicLoading.p;
+  const p = fetch(TRACKS[i]).then((r) => { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); })
+    .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej))) // callback form for older Safari
+    .then((buf) => { musicBuf = buf; musicBufIdx = i; musicLoading = null; return buf; })
+    .catch((e) => { musicLoading = null; console.warn('music load failed', e); return null; });
+  musicLoading = { i, p }; return p;
 }
-// play = true on race start / resume, false on pause / finish / home. Call from a tap so mobile lets it start.
+function musicStart() {
+  if (musicSrc || !musicShould()) return;
+  const i = musicIdx;
+  loadTrack(i).then((buf) => {
+    if (!buf || musicSrc || !musicShould() || musicIdx !== i) return;
+    if (musicOffset >= buf.duration) musicOffset = 0;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(musicGain);
+    src.onended = () => {
+      if (musicSrc !== src) return; // stopped on purpose
+      musicSrc = null; musicOffset = 0; musicIdx = (musicIdx + 1) % TRACKS.length;
+      musicBuf = null; musicBufIdx = -1; // free the finished track before decoding the next
+      musicStart();
+    };
+    musicAt = ctx.currentTime; src.start(0, musicOffset); musicSrc = src;
+  });
+}
+function musicStop() {
+  if (!musicSrc) return;
+  const src = musicSrc; musicSrc = null;
+  musicOffset += ctx.currentTime - musicAt;
+  try { src.stop(ctx.currentTime + 0.3); } catch {}
+}
+// play = true on race start / resume, false on pause / finish / home.
 export function music(play) {
-  musicWanted = play; if (!ctx) return; musicSetup();
-  const t = ctx.currentTime;
-  if (play && on && musicOnFlag) {
-    if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(MUSIC_VOL, t, 0.3); }
-    if (musicEl.paused) musicEl.play().catch(() => {});
-  } else if (!musicEl.paused) {
-    if (musicGain) { musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(0, t, 0.08); }
-    const el = musicEl; setTimeout(() => { if (!musicWanted || !on || !musicOnFlag) el.pause(); }, 300);
-  }
+  musicWanted = play; if (!ctx) return;
+  if (!musicGain) { musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master); }
+  const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t);
+  if (musicShould()) { musicGain.gain.setTargetAtTime(MUSIC_VOL, t, 0.3); musicStart(); }
+  else { musicGain.gain.setTargetAtTime(0, t, 0.08); musicStop(); }
 }
+export function preloadMusic() { if (ctx && on && musicOnFlag) loadTrack(musicIdx); }
 export const audioRunning = () => !!ctx && ctx.state === 'running';
 // tab hidden / phone locked: suspend so iOS doesn't leave the context "interrupted"; the next tap resumes it
-export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); if (musicEl) musicEl.pause(); }
+export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); }
 export function setSound(v) {
   on = v; try { localStorage.setItem('tiltrace-sound', v ? 'on' : 'off'); } catch {}
   if (master) master.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.05);
   if (silentEl) { if (v) silentEl.play().catch(() => {}); else silentEl.pause(); }
-  if (musicEl) music(musicWanted); // sound off stops the stream (saves data); back on picks it up if racing
+  if (musicGain) music(musicWanted); // sound off stops the music; back on picks it up if racing
 }
 function burst(time, { freq = 900, q = 1.2, dur = 0.05, vol = 0.6, type = 'bandpass' } = {}) {
   const src = ctx.createBufferSource(); src.buffer = noiseBuf;
