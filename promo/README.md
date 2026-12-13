@@ -3,7 +3,7 @@
 Builds the 9:16 and 16:9 promo MP4s from real gameplay (outputs are not committed; copies live in the project files under promo/).
 
 1. Serve the game: `python3 -m http.server 8765 --bind 127.0.0.1` in `public/`.
-2. Capture footage (virtual clock + autopilot, one JPEG per frame at 30 fps):
+2. Capture footage (virtual clock + autopilot, one JPEG per frame at 30 fps). `clips-slide.json` holds the close-up (?zoom=1.8) hairpin, gravel and ice clips: `seek` teleports the race to just before that stretch.
    `node capture.js portrait out-p clips.json` and `node capture.js landscape out-l clips.json`
 3. Music: track 1 (`public/music/track-1.m4a`) at 156.6 BPM; the cut grid starts on beat 47 (158.216 s), the drop lands on beat 55. `kick.py` / `grid.py` find the beat grid.
 4. Edit list: `python3 edl.py portrait` / `landscape` (shots, super timings in beats).

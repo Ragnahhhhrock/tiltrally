@@ -14,6 +14,7 @@ const BASE_H = -3 * Math.PI / 4; // general direction of travel (screen "up")
 const MAX_DEV = 0.9;           // how far the road may wander from BASE_H
 const RIVALS = 5;
 const LV0 = Math.max(0, parseInt(new URLSearchParams(location.search).get('lv'), 10) || 0); // ?lv=N starts further into the rotation (testing)
+const ZOOM = Math.min(3, Math.max(1, parseFloat(new URLSearchParams(location.search).get('zoom')) || 1)); // ?zoom=1.8 brings the camera closer (promo capture)
 const BRIDGE_TEST = new URLSearchParams(location.search).get('bridge'); // ?bridge=arch|suspension|gorge|canyon puts that bridge early and often (testing)
 const BIOMES = [
   { name: 'Meadow', features: ['jump', 'bridge'], surfaces: ['gravel'], bridges: ['gorge', 'suspension'], ground: 0x8cc84b, verge: 0x6fae3a, props: ['tree', 'tree', 'bush', 'house', 'flower'] },
@@ -1402,14 +1403,14 @@ window.addEventListener('resize', resize); resize();
 const camTarget = new THREE.Vector3(); const tmpV = new THREE.Vector3(); const camOff = new THREE.Vector3(); const UP = new THREE.Vector3(0, 1, 0); let camYaw = 0;
 function updateCamera(dt) {
   const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
-  const want = (aspect < 1 ? 40 : 52) + player.s * 0.18;
+  const want = ((aspect < 1 ? 40 : 52) + player.s * 0.18) / ZOOM;
   viewSize = lerp(viewSize, want, 1 - Math.exp(-dt * 2));
   const halfW = aspect < 1 ? viewSize / 2 : (viewSize / 2) * aspect;
   const halfH = halfW / aspect;
   camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH; camera.updateProjectionMatrix();
   // look ahead of the car so it sits in the lower part of the screen
   const ahead = pointAt(Math.min(player.idx + 10 + player.s * 0.25, path.length - 2));
-  tmpV.set(lerp(player.x, ahead.x, 0.7), lerp(player.y, ahead.y, 0.5), lerp(player.z, ahead.z, 0.7));
+  tmpV.set(lerp(player.x, ahead.x, 0.7 / ZOOM), lerp(player.y, ahead.y, 0.5), lerp(player.z, ahead.z, 0.7 / ZOOM));
   camTarget.lerp(tmpV, 1 - Math.exp(-dt * 4));
   // swing the camera partly with the road so it never runs sideways across a phone screen
   // on switchbacks follow the overall direction of the climb instead of each sideways leg
