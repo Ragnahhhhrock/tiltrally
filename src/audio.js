@@ -18,6 +18,7 @@ export const ENGINES = {
   v6:       { lo: 3200, hi: 8200, idle: 1000, oscs: [['sawtooth', 3, 0, .75], ['sawtooth', 1.5, 0, .5], ['triangle', 6, 3, .3]], drive: 1.8, lp: 1200, lpRpm: .26, q: 2, lump: .1, lumpRatio: 1.5, lumpWave: 'sine', turbo: 0, bov: 0, pops: .3, rasp: .5, vol: .95 },
 };
 let ctx = null, master = null, on = true;
+const SFX_VOL = 0.42; // engine and effects bus (music has its own path so the engine's compressor doesn't duck it)
 let eng = null, noiseBuf = null, squeal = null, rumble = null, intake = null, whistle = null;
 let prof = ENGINES.evo, profName = 'evo';
 let gear = 1, rpm = 900, shiftT = 0, lastS = 0, popCooldown = 0, boost = 0;
@@ -77,7 +78,7 @@ export function unlock() { // must run from a tap (touchend/click/keydown)
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = new AC(); }
-    master = ctx.createGain(); master.gain.value = on ? 0.55 : 0;
+    master = ctx.createGain(); master.gain.value = on ? SFX_VOL : 0;
     const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination);
     noiseBuf = makeNoise();
     buildEngine();
@@ -98,8 +99,8 @@ export function wake() { if (ctx && ctx.state !== 'running') ctx.resume().catch(
 // ---------- race music: a looping two-track playlist ----------
 // Decoded into AudioBuffers and played through Web Audio, the same path as the engine. (An <audio> element routed
 // through createMediaElementSource stayed silent on iPhone.) One track is held in memory at a time.
-const TRACKS = ['/music/track-1.m4a?v=1', '/music/track-2.m4a?v=1'];
-const MUSIC_VOL = 0.32;
+const TRACKS = ['/music/track-1.m4a?v=2', '/music/track-2.m4a?v=2']; // loudness-normalised to -14 LUFS
+const MUSIC_VOL = 0.6;
 let musicGain = null, musicIdx = 0, musicWanted = false, musicOnFlag = true;
 let musicBuf = null, musicBufIdx = -1, musicLoading = null, musicSrc = null, musicAt = 0, musicOffset = 0;
 try { musicOnFlag = localStorage.getItem('tiltrace-music') !== 'off'; } catch {}
@@ -140,7 +141,7 @@ function musicStop() {
 // play = true on race start / resume, false on pause / finish / home.
 export function music(play) {
   musicWanted = play; if (!ctx) return;
-  if (!musicGain) { musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master); }
+  if (!musicGain) { musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(ctx.destination); }
   const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t);
   if (musicShould()) { musicGain.gain.setTargetAtTime(MUSIC_VOL, t, 0.3); musicStart(); }
   else { musicGain.gain.setTargetAtTime(0, t, 0.08); musicStop(); }
@@ -151,7 +152,7 @@ export const audioRunning = () => !!ctx && ctx.state === 'running';
 export function sleep() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); if (silentEl) silentEl.pause(); }
 export function setSound(v) {
   on = v; try { localStorage.setItem('tiltrace-sound', v ? 'on' : 'off'); } catch {}
-  if (master) master.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.05);
+  if (master) master.gain.setTargetAtTime(v ? SFX_VOL : 0, ctx.currentTime, 0.05);
   if (silentEl) { if (v) silentEl.play().catch(() => {}); else silentEl.pause(); }
   if (musicGain) music(musicWanted); // sound off stops the music; back on picks it up if racing
 }
