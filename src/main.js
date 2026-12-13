@@ -1347,6 +1347,7 @@ $('pauseBtn').addEventListener('click', pauseGame);
 $('pResume').addEventListener('click', resumeGame);
 $('pQuit').addEventListener('click', goHome);
 $('homeBtn').addEventListener('click', goHome);
+document.querySelectorAll('a.coffee').forEach(a => { if (!window.TILT_COFFEE_URL) return; a.href = window.TILT_COFFEE_URL; a.hidden = false; a.addEventListener('click', () => track('donate_click', { from: a.dataset.from, amount: 5 })); });
 $('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); sfx.sleep(); } else sfx.wake(); }); // phone locked or app switched
 renderBoard($('top3'), 3);

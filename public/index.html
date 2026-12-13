@@ -142,6 +142,8 @@
   #soundBtn { position: fixed; left: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); pointer-events: auto; font-size: 14px; padding: 6px 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--chalk); font-family: var(--ui); font-weight: 700; z-index: 5; }
   .badge { display: inline-block; margin-top: 6px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--gold); color: var(--gold); font-family: var(--ui); font-weight: 700; font-size: 14px; text-decoration: none; }
   .badge b { font-weight: 800; }
+  .coffee { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; background: var(--gold); color: var(--night); font-family: var(--ui); font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 3px 0 rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }
+  .coffee:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
   .fine { color: var(--chalk); opacity: .6; font-size: 13px; }
   #soundBtn { display: none; }
   #pace { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 74px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 3; }
@@ -189,6 +191,7 @@
   <p id="help"><b>Hold ◀ ▶</b> to steer, <b>both</b> to brake. Follow the pace-note arrows. Reach checkpoints for more time. Watch for gravel, ice and hairpins.</p>
   <div id="best"></div>
   <div id="rotate">Desktop: ← → or A / D to steer, Space to brake</div>
+  <a class="coffee" data-from="home" hidden target="_blank" rel="noopener">☕ Buy me a coffee · A$5</a>
   <a class="badge" href="https://30products30days.com/" target="_blank" rel="noopener">Part of <b>30 Products 30 Days</b></a>
   <a class="fine" href="privacy.html">Privacy</a>
 </div>
@@ -211,11 +214,14 @@
   <div class="boardWrap"><h2>High scores</h2><ol id="board" class="board"></ol></div>
   <button class="go" id="againBtn">RACE AGAIN</button>
   <button class="ghost" id="homeBtn">Main screen</button>
+  <a class="coffee" data-from="game_over" hidden target="_blank" rel="noopener">☕ Enjoying it? Buy me a coffee · A$5</a>
 </div>
 <button id="soundBtn">🔊 Sound on</button>
 <script>
   // On tiltrally.com scores go to the Cloudflare Pages Function at /api/scores (D1).
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
+  // Donation link for the ☕ buttons. Empty hides them.
+  window.TILT_COFFEE_URL = 'https://buy.stripe.com/14AeV57a9d4paFi46oaAw0l';
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
 <script src="game.js"></script>
