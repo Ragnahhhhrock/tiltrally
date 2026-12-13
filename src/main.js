@@ -837,7 +837,7 @@ function shuffleRivals() { // a fresh mix of rally cars for every race, never th
 let state = 'menu';
 let timeLeft = 0, elapsed = 0, cpCount = 0, nextCp = CP_SPACING, best = 0;
 try { best = +localStorage.getItem('tiltrace-best') || 0; } catch {}
-let clock = 0, input = { left: false, right: false, tilt: 0, tiltOn: false };
+let clock = 0, input = { left: false, right: false, slide: 0, tilt: 0, tiltOn: false };
 const weather = { i: 0, t: 0, cloud: 0, rain: 0, snow: 0, wet: 0, snowCover: 0 };
 
 function startRace() {
@@ -855,20 +855,21 @@ function startRace() {
   updateTrack(20);
   state = 'race';
   $('start').classList.add('hidden'); $('over').classList.add('hidden');
-  for (const id of ['hud', 'speed', 'left', 'right', 'pauseBtn']) $(id).classList.remove('hidden');
+  for (const id of ['hud', 'speed', 'slider', 'pauseBtn']) $(id).classList.remove('hidden');
   $('pause').classList.add('hidden');
   if (hasTilt) $('tiltBtn').classList.remove('hidden');
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200);
   track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
 function endRace() {
+  releaseSlider();
   state = 'over'; for (const id of ['pauseBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
   $('result').innerHTML = `Checkpoints: <b>${cpCount}</b> · Distance: <b>${dist} m</b><br>Final position: <b>${racePosition()}/${RIVALS + 1}</b><br>Score <b>${score}</b>${isBest ? ' 🏆 New best!' : `<br>Best ${best}`}`;
   $('over').classList.remove('hidden');
-  for (const id of ['left', 'right', 'tiltBtn', 'speed']) $(id).classList.add('hidden');
+  for (const id of ['slider', 'tiltBtn', 'speed']) $(id).classList.add('hidden');
   lastRun = { score, cp: cpCount, dist, car: CARS[carChoice].name, saved: false };
   track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', race_seconds: Math.round(elapsed) });
   $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save score'; $('saveMsg').textContent = '';
@@ -879,7 +880,7 @@ function endRace() {
 // ---------- pause / quit ----------
 function pauseGame() {
   if (state !== 'race') return;
-  state = 'paused'; input.left = input.right = false;
+  state = 'paused'; input.left = input.right = false; releaseSlider();
   track('game_pause', { reason: document.hidden ? 'app_hidden' : 'button', checkpoints: cpCount });
   $('pause').classList.remove('hidden'); pauseSoundLabel();
 }
@@ -887,7 +888,7 @@ function resumeGame() { if (state !== 'paused') return; state = 'race'; track('g
 function goHome() {
   if (state === 'paused') track('game_quit', { checkpoints: cpCount, level: cpCount + LV0 + 1, car: CARS[carChoice].name });
   state = 'menu';
-  for (const id of ['hud', 'speed', 'left', 'right', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
+  for (const id of ['hud', 'speed', 'slider', 'tiltBtn', 'pauseBtn', 'pause', 'over', 'pace']) $(id).classList.add('hidden');
   $('start').classList.remove('hidden');
   resetTrack(); extendPath(500); updateTrack(20);
   player.s = 0; player.idx = 20; player.x = path[20].x; player.z = path[20].z; player.y = 0;
@@ -953,7 +954,8 @@ function updatePlayer(dt) {
   const p = player;
   const both = input.left && input.right;
   let steer = both ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (input.tiltOn && !input.left && !input.right) steer = clamp(input.tilt / 22, -1, 1);
+  if (input.slide) steer = input.slide;
+  else if (input.tiltOn && !input.left && !input.right) steer = clamp(input.tilt / 22, -1, 1);
   p.steer = lerp(p.steer, steer, 1 - Math.exp(-dt * 10));
   const lat = lateral(p.x, p.z, p.idx); const hw = path[p.idx].w / 2;
   const offroad = Math.abs(lat) > hw + 0.5;
@@ -1225,12 +1227,26 @@ function updateHud() {
 }
 
 // ---------- input ----------
-function bindBtn(el, key) {
-  const on = (e) => { e.preventDefault(); input[key] = true; el.classList.add('on'); };
-  const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('on'); };
-  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
+// steering slider: thumb rests in the centre, drag left/right to steer proportionally, springs back on release
+const slider = $('slider'), thumb = slider.querySelector('.thumb');
+let slidePtr = null;
+function moveSlider(e) {
+  const r = slider.getBoundingClientRect(), half = Math.max(1, r.width / 2 - 32);
+  let v = clamp((e.clientX - (r.left + r.width / 2)) / half, -1, 1);
+  thumb.style.transform = `translateX(${v * half}px)`;
+  if (Math.abs(v) < 0.05) v = 0; // small dead zone so a resting thumb drives straight
+  input.slide = v;
 }
-bindBtn($('left'), 'left'); bindBtn($('right'), 'right');
+function releaseSlider() {
+  slidePtr = null; input.slide = 0; slider.classList.remove('on'); thumb.style.transform = '';
+}
+slider.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); slidePtr = e.pointerId; slider.classList.add('on');
+  try { slider.setPointerCapture(e.pointerId); } catch {}
+  moveSlider(e);
+});
+slider.addEventListener('pointermove', (e) => { if (e.pointerId === slidePtr) { e.preventDefault(); moveSlider(e); } });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) slider.addEventListener(ev, (e) => { if (e.pointerId === slidePtr) releaseSlider(); });
 const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') saveRun(); return; } // typing a name
