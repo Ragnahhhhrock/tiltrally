@@ -80,21 +80,16 @@ ground.renderOrder = -1;
 const holeMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
 scene.add(ground);
 
-// ---------- tilt-shift post processing ----------
+// ---------- post processing: colour grade + vignette (no edge blur, whole view stays sharp) ----------
 const rtOpts = { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0, stencilBuffer: true };
 let rtA = new THREE.WebGLRenderTarget(1, 1, rtOpts);
-let rtB = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
 const blurMat = new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() }, focus: { value: 0.4 }, band: { value: 0.12 }, amount: { value: 3.0 }, final: { value: 0 }, sat: { value: 1.25 }, tint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform vec2 dir; uniform float focus, band, amount, final, sat; uniform vec3 tint; varying vec2 vUv;
     void main(){
-      float d = abs(vUv.y - focus);
-      float r = smoothstep(band, band + 0.32, d) * amount;
-      vec4 c = vec4(0.0); float w = 0.0;
-      for (int i = -4; i <= 4; i++) { float fi = float(i); float k = exp(-fi*fi/8.0); c += texture2D(tDiffuse, vUv + dir * fi * r) * k; w += k; }
-      c /= w;
+      vec4 c = texture2D(tDiffuse, vUv);
       if (final > 0.5) {
         vec3 col = c.rgb;
         float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -1405,7 +1400,7 @@ let viewSize = 46;
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
-  rtA.setSize(w * DPR, h * DPR); rtB.setSize(w * DPR, h * DPR);
+  rtA.setSize(w * DPR, h * DPR);
 }
 window.addEventListener('resize', resize); resize();
 const camTarget = new THREE.Vector3(); const tmpV = new THREE.Vector3(); const camOff = new THREE.Vector3(); const UP = new THREE.Vector3(0, 1, 0); let camYaw = 0;
@@ -1439,11 +1434,8 @@ function updateCamera(dt) {
 }
 function render() {
   renderer.setRenderTarget(rtA); renderer.render(scene, camera);
-  const u = blurMat.uniforms; const px = 1 / rtA.width, py = 1 / rtA.height;
-  u.amount.value = 3.2 * DPR;
-  u.tDiffuse.value = rtA.texture; u.dir.value.set(px, 0); u.final.value = 0;
-  renderer.setRenderTarget(rtB); renderer.render(postScene, postCam);
-  u.tDiffuse.value = rtB.texture; u.dir.value.set(0, py); u.final.value = 1;
+  const u = blurMat.uniforms;
+  u.tDiffuse.value = rtA.texture; u.final.value = 1;
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 
