@@ -517,10 +517,11 @@ function resetTrack() {
 }
 function difficulty(lv) {
   return {
-    maxCurve: Math.min(0.012 + lv * 0.006, 0.05),
-    straightChance: Math.max(0.45 - lv * 0.07, 0.08),
-    width: Math.max(14 - lv * 0.8, 8.5),
-    pinRate: Math.min(0.125 + lv * 0.004, 0.18),   // hairpin tightness (radians per path point)
+    // starts wide and gentle, keeps tightening level after level
+    maxCurve: Math.min(0.010 + lv * 0.005, 0.065),
+    straightChance: Math.max(0.5 - lv * 0.05, 0.05),
+    width: Math.max(15 - lv * 0.6, 7),
+    pinRate: Math.min(0.12 + lv * 0.005, 0.2),     // hairpin tightness (radians per path point)
     climb: Math.min(9 + lv * 0.35, 15),           // height of the mountain pass
   };
 }
@@ -580,7 +581,7 @@ function extendPath(n) {
     // stretches of gravel and ice; more of them as the levels go up (never on level 1)
     if (--gen.surfLeft <= 0) {
       const opts = biome.surfaces;
-      if (gen.surf === 'tarmac' && opts && lv > 0 && rand() < Math.min(0.35 + lv * 0.06, 0.8)) { gen.surf = opts[Math.floor(rand() * opts.length)]; gen.surfLeft = 40 + Math.floor(rand() * (40 + lv * 8)); }
+      if (gen.surf === 'tarmac' && opts && lv > 0 && rand() < Math.min(0.3 + lv * 0.06, 0.9)) { gen.surf = opts[Math.floor(rand() * opts.length)]; gen.surfLeft = 40 + Math.floor(rand() * (40 + lv * 10)); }
       else { gen.surf = 'tarmac'; gen.surfLeft = 50 + Math.floor(rand() * 70); }
     }
     if (!biome.surfaces && gen.surf !== 'tarmac') { gen.surf = 'tarmac'; gen.surfLeft = 30; }
@@ -1128,16 +1129,21 @@ function startRace() {
   showBanner('GO!', 'Hold ◀ ▶ to steer', 1200); sfx.music(true);
   track('race_start', { car: CARS[carChoice].name, level: LV0 + 1, stage: biomeOf(LV0).name, tilt: input.tiltOn ? 'on' : 'off' });
 }
-function endRace() {
+// time added at each checkpoint: generous early on, then it shrinks every level until a run runs out of time
+// (tuned so a clean run lasts about 5 minutes and an average one less)
+const cpBonus = (cp) => Math.max(5, 30 - cp * 2);
+function endRace(retired = false) {
+  if (state === 'paused') $('pause').classList.add('hidden');
   state = 'over'; sfx.music(false); for (const id of ['pauseBtn', 'musicBtn', 'pace']) $(id).classList.add('hidden');
   const dist = Math.round(player.idx * SEG);
   const score = cpCount * 1000 + dist;
   const isBest = score > best; if (isBest) { best = score; try { localStorage.setItem('tiltrace-best', best); } catch {} }
   $('result').innerHTML = `Checkpoints: <b>${cpCount}</b> · Distance: <b>${dist} m</b><br>Final position: <b>${racePosition()}/${RIVALS + 1}</b><br>Score <b>${score}</b>${isBest ? ' 🏆 New best!' : `<br>Best ${best}`}`;
+  $('overSub').textContent = retired ? 'Retired. Your score still counts!' : 'Out of time!';
   $('over').classList.remove('hidden');
   for (const id of ['left', 'right', 'tiltBtn', 'speed']) $(id).classList.add('hidden');
   lastRun = { score, cp: cpCount, dist, car: CARS[carChoice].name, saved: false };
-  track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', race_seconds: Math.round(elapsed) });
+  track('game_over', { score, checkpoints: cpCount, level: cpCount + LV0 + 1, stage: biomeOf(cpCount + LV0).name, distance_m: dist, position: racePosition(), car: lastRun.car, new_best: isBest ? 'yes' : 'no', race_seconds: Math.round(elapsed), reason: retired ? 'retired' : 'time' });
   $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save score'; $('saveMsg').textContent = '';
   $('entry').classList.toggle('hidden', score <= 0);
   try { $('driverName').value = localStorage.getItem('tiltrace-name') || ''; } catch {}
@@ -1255,7 +1261,7 @@ function updatePlayer(dt) {
   // checkpoint
   if (p.idx >= nextCp) {
     cpCount++; nextCp += CP_SPACING;
-    const bonus = Math.max(24 - cpCount * 1.2, 15);
+    const bonus = cpBonus(cpCount);
     timeLeft += bonus;
     const b = biomeOf(cpCount + LV0);
     track('checkpoint_reached', { checkpoint: cpCount, level: cpCount + LV0 + 1, stage: b.name, car: CARS[carChoice].name, time_left_s: Math.round(timeLeft) });
@@ -1622,6 +1628,7 @@ const musicLabel = () => { const b = $('musicBtn'), m = sfx.musicOn(); b.classLi
 $('musicBtn').addEventListener('click', (e) => { e.preventDefault(); sfx.unlock(); sfx.setMusic(!sfx.musicOn()); musicLabel(); track('music_toggle', { music: sfx.musicOn() ? 'on' : 'off', from: state }); }); musicLabel();
 $('pResume').addEventListener('click', resumeGame);
 $('pQuit').addEventListener('click', goHome);
+$('pFinish').addEventListener('click', () => { if (state === 'paused') endRace(true); });
 $('homeBtn').addEventListener('click', goHome);
 document.querySelectorAll('a.coffee').forEach(a => { a.addEventListener('click', () => track('donate_click', { from: a.dataset.from, amount: 5 })); });
 $('pSound').addEventListener('click', () => { sfx.unlock(); sfx.setSound(!sfx.soundOn()); pauseSoundLabel(); soundLabel(); track('sound_toggle', { sound: sfx.soundOn() ? 'on' : 'off', from: 'pause' }); });
