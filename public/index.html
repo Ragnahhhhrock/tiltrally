@@ -183,11 +183,12 @@
   <div class="kerb"></div>
   <button class="go" id="pResume">RESUME</button>
   <button class="ghost" id="pSound">🔊 Sound: on</button>
+  <button class="ghost" id="pFinish">🏁 End run &amp; save score</button>
   <button class="ghost" id="pQuit">Quit to main screen</button>
 </div>
 <div id="over" class="screen hidden">
   <h1>GAME OVER</h1>
-  <p class="sub">Out of time!</p>
+  <p class="sub" id="overSub">Out of time!</p>
   <div class="kerb"></div>
   <p id="result"></p>
   <form id="entry" onsubmit="return false"><input id="driverName" maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done"><button id="saveBtn" type="button">Save score</button></form>
@@ -203,6 +204,6 @@
   // Leave it empty on claude.ai: published artifacts can't call other hosts, so they use the artifact's own database.
   window.TILT_SCORES_URL = /(^|\.)tiltrally\.com$|\.pages\.dev$/.test(location.hostname) ? '/api' : '';
 </script>
-<script src="game.js?v=22"></script>
+<script src="game.js?v=23"></script>
 </body>
 </html>
