@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Orb; src: url(../fonts/Orbitron900.ttf); }
+@font-face { font-family: Aud; src: url(../fonts/Audiowide.ttf); }
+@font-face { font-family: Dafoe; src: url(../fonts/MrDafoe.ttf); }
+html,body{margin:0;background:#000}
+#s{position:relative;width:var(--w);height:var(--h);overflow:hidden}
+#bg{position:absolute;inset:0;background:var(--bg) center/cover;filter:saturate(1.25) contrast(1.08);transform:var(--flip)}
+#tint{position:absolute;inset:0;background:var(--tint)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at var(--vc),transparent 45%,rgba(20,0,40,.6) 100%)}
+#fx{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 2px,transparent 2px 5px);mix-blend-mode:multiply}
+#t{position:absolute;left:var(--tl);top:var(--tt);width:var(--tw);display:flex;flex-direction:column;align-items:center;text-align:center}
+.chrome{font-family:Orb;font-weight:900;text-transform:uppercase;line-height:.92;letter-spacing:.02em;font-size:var(--fs);
+ background:linear-gradient(180deg,#e9fbff 0%,#7fe9ff 38%,#1a1446 49%,#ff4fd8 51%,#ffb347 78%,#fff3b0 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:calc(var(--fs)*.02) rgba(255,255,255,.9);
+ filter:drop-shadow(0 0 calc(var(--fs)*.08) rgba(255,40,200,.95)) drop-shadow(0 0 calc(var(--fs)*.2) rgba(0,220,255,.55)) drop-shadow(0 calc(var(--fs)*.05) 0 #2a0a4a)}
+.script{font-family:Dafoe;color:#ffe1fb;font-size:calc(var(--fs)*.62);-webkit-text-stroke:2px #ff2bd6;transform:rotate(-8deg);
+ text-shadow:0 0 8px #fff,0 0 22px #ff2bd6,0 0 50px #ff2bd6;margin-top:calc(var(--fs)*-.22)}
+.pill{font-family:Aud;font-size:var(--ufs);color:#fff;padding:.3em .9em;border-radius:.5em;margin-top:var(--pm);
+ background:linear-gradient(90deg,rgba(40,0,70,.92),rgba(10,0,40,.92));border:4px solid #ff3bd4;
+ box-shadow:0 0 18px #ff3bd4,0 0 40px rgba(255,59,212,.6),inset 0 0 18px rgba(0,229,255,.45);text-shadow:0 0 8px #00e5ff,0 0 22px #00e5ff;white-space:nowrap}
+.pill b{color:#7ff3ff;font-weight:400}
+.tag{position:absolute;font-family:Orb;font-weight:900;font-size:var(--tagfs);color:#1a0630;background:linear-gradient(180deg,#fff35c,#ffb347);
+ padding:.25em .6em;border-radius:.3em;transform:rotate(-6deg);box-shadow:0 0 24px rgba(255,200,60,.8),0 6px 0 #7a2a00;left:var(--tagl);top:var(--tagt);letter-spacing:.03em}
+</style></head><body><div id="s"><div id="bg"></div><div id="tint"></div><div id="vig"></div><div id="fx"></div>
+<div id="t"><div class="chrome">Tilt<br>Rally</div><div class="script">arcade racer</div><div class="pill">PLAY FREE · <b>tiltrally.com</b></div></div>
+<div class="tag">HAIRPIN DRIFTS!</div></div>
+<script>
+const v=new URLSearchParams(location.search).get('v');const r=document.documentElement.style;
+const L={w:'1280px',h:'720px',bg:'url(bgL.jpg)',flip:'scaleX(-1)',tint:'linear-gradient(90deg,rgba(30,0,60,.78) 0%,rgba(30,0,60,.45) 38%,transparent 60%)',vc:'65% 50%',
+ tl:'30px',tt:'70px',tw:'560px',fs:'150px',ufs:'34px',pm:'34px',tagfs:'40px',tagl:'800px',tagt:'40px'};
+const P={w:'1080px',h:'1920px',bg:'url(bgP.jpg)',flip:'none',tint:'linear-gradient(180deg,rgba(30,0,60,.8) 0%,rgba(30,0,60,.35) 28%,transparent 42%,transparent 78%,rgba(30,0,60,.7) 100%)',vc:'50% 55%',
+ tl:'0px',tt:'120px',tw:'1080px',fs:'230px',ufs:'52px',pm:'50px',tagfs:'64px',tagl:'260px',tagt:'1690px'};
+const c=v==='P'?P:L;for(const k in c)r.setProperty('--'+k,c[k]);
+</script></body></html>
