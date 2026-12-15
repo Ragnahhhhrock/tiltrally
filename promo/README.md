@@ -14,3 +14,7 @@ Builds the 9:16 and 16:9 promo MP4s from real gameplay (outputs are not committe
 Fonts (SIL OFL, Google Fonts): Orbitron, Monoton, Audiowide, Mr Dafoe.
 
 Close-up clip lists: `clips-slide.json`, `clips-bridges-slides.json`, `clips-orbits.json`, `clips-jumps.json`. Capture options: `zoom` and `orbit` (game test params ?zoom= / ?orbit=), `seek` (pin, pingravel, pinice, gravel, ice, jump, bridge) teleports to that stretch, `drift` points the nose into hairpins so the car slides, `lipAhead` starts a jump take just before the ramp. Each clip writes meta.json (per-frame [airborne, slip]); `python3 pickjumps.py out-p jumps-p.json` picks the airborne frames for the slow-motion JUMPS! shots.
+
+## Thumbnails
+
+`thumbnail/thumb.html` composes the video thumbnails over clean gameplay stills (`bgL.jpg`, `bgP.jpg`: the `slidet` hairpin clip captured with the HUD and speed pill hidden, deviceScaleFactor 1.5). Serve `promo/` on port 8767 with the path set so `thumb.html?v=L|P` loads, then `node thumbnail/shot.js` writes `thumbL@hd.png` (1920x1080, YouTube) and `thumbP.png` (1080x1920, Shorts/Reels/TikTok cover). Convert to JPG to stay under YouTube's 2 MB limit.
